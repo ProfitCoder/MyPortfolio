@@ -1,0 +1,150 @@
+/*
+Author: Pablo Manuel Fernandez Velazquez - ProfitCoder
+Date: 19/10/2026
+*/
+
+/*
+here we have the reset of the page
+*/
+*
+{
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: #050505;
+    color: #fff;
+    isolation: isolate;
+}
+
+header h1{
+    color: white;
+    text-align: end;
+
+    padding: 10px;
+    margin-right: 5px;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* Fondo fijo que permite pulsar los elementos de la web */
+.fondo-espacial {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    background: radial-gradient(
+        ellipse at bottom,
+        #191919 0%,
+        #050505 60%
+    );
+}
+
+/* Estrellas: varias capas con distinta separación */
+.estrellas {
+    position: absolute;
+    inset: 0;
+    background-image:
+        radial-gradient(1px 1px at 20px 30px, #fff 95%, transparent),
+        radial-gradient(2px 2px at 90px 80px, #ffffff80 95%, transparent),
+        radial-gradient(1px 1px at 150px 120px, #fff 95%, transparent),
+        radial-gradient(1px 1px at 70px 160px, #ffffff60 95%, transparent);
+    background-size:
+        193px 197px,
+        317px 293px,
+        233px 251px,
+        409px 367px;
+    animation: parpadeo 5s ease-in-out infinite alternate;
+}
+
+@keyframes parpadeo {
+    from { opacity: 0.35; }
+    to   { opacity: 0.9; }
+}
+
+/* Estrellas fugaces */
+.fugaz {
+    position: absolute;
+    top: 8%;
+    left: 65%;
+    width: 160px;
+    height: 2px;
+    opacity: 0;
+    background: linear-gradient(90deg, transparent, #fff);
+    border-radius: 50%;
+    transform: rotate(135deg);
+    animation: estrella-fugaz 9s linear infinite;
+}
+
+.fugaz:nth-of-type(2) {
+    top: 20%;
+    left: 90%;
+    animation-delay: 3s;
+    animation-duration: 12s;
+}
+
+.fugaz:nth-of-type(3) {
+    top: 5%;
+    left: 40%;
+    animation-delay: 6s;
+    animation-duration: 15s;
+}
+
+@keyframes estrella-fugaz {
+    0% {
+        opacity: 0;
+        transform: translate(0, 0) rotate(135deg);
+    }
+    2% {
+        opacity: 1;
+    }
+    12% {
+        opacity: 0;
+        transform: translate(-500px, 500px) rotate(135deg);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-500px, 500px) rotate(135deg);
+    }
+}
+
+
+
+/* Respeta la preferencia de reducir movimiento */
+@media (prefers-reduced-motion: reduce) {
+    .estrellas,
+    .fugaz {
+        animation: none;
+    }
+
+    .estrellas {
+        opacity: 0.6;
+    }
+}
