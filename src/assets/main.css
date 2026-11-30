@@ -44,7 +44,7 @@ header h1 {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  header h1:not(.titulo-entrada) .titulo-portfolio {
+  header h1 .titulo-portfolio {
     animation: flotacion-titulo 5s ease-in-out infinite;
   }
 
@@ -109,14 +109,17 @@ header h1 {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  #app {
+  .entrada-lunar {
     --duracion-entrada: 5s;
   }
 
   .entrada-lunar {
     display: grid;
-    position: absolute;
+    position: fixed;
     inset: 0;
+    z-index: 2;
+    isolation: isolate;
+    background: #050505;
     place-items: center;
     overflow: hidden;
     animation: salida-del-crater var(--duracion-entrada) both;
@@ -126,7 +129,7 @@ header h1 {
     display: block;
     position: fixed;
     inset: 1rem 1rem auto auto;
-    z-index: 1;
+    z-index: 3;
     padding: 0.6rem 0.95rem;
     border: 1px solid #ffffff55;
     border-radius: 0.45rem;
@@ -167,19 +170,16 @@ header h1 {
     animation: descenso-por-el-crater var(--duracion-entrada) both;
   }
 
-  .estrellas {
+  .entrada-lunar .estrellas {
     animation: movimiento-del-cielo var(--duracion-entrada) both;
   }
 
-  .estrellas-cercanas {
+  .entrada-lunar .estrellas-cercanas {
     --escala-inicial: 1.28;
     --escala-intermedia: 1.42;
     animation: movimiento-del-cielo var(--duracion-entrada) both;
   }
 
-  .titulo-entrada {
-    animation: entrada-encabezado var(--duracion-entrada) both;
-  }
 }
 
 @keyframes trayectoria-lunar {
@@ -232,14 +232,4 @@ header h1 {
     animation-timing-function: cubic-bezier(0.18, 0.66, 0.2, 1);
   }
   100% { transform: scale(1); }
-}
-
-@keyframes entrada-encabezado {
-  0%, 87% {
-    opacity: 0;
-    transform: translateY(14px);
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  100% { opacity: 1; transform: translateY(0); }
 }
