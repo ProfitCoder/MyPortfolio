@@ -6,6 +6,7 @@ const entrada = ref(0)
 const reproduciendoEntrada = ref(true)
 const titulo = ref(null)
 
+const base = import.meta.env.BASE_URL
 const apartados = ['perfil', 'proyectos', 'aficion']
 const apartado = ref('')
 
@@ -105,7 +106,7 @@ onUnmounted(() => {
           </div>
 
           <article class="panel habilidades">
-            <img src="/ProfitCoder-Orbita.png" alt="" width="64" height="64">
+            <img :src="base + 'ProfitCoder-Orbita.png'" alt="" width="64" height="64">
             <h3>Habilidades</h3>
             <ul class="tecnologias" aria-label="Tecnologías">
               <li>Vue 3</li>
@@ -143,7 +144,7 @@ onUnmounted(() => {
               <p class="descripcion">Me apasionan los coches, y el Aventador SVJ es uno de mis favoritos. Me llaman la atención su silueta, el alerón y el sonido de su V12.</p>
             </div>
             <figure class="aficion-imagen">
-              <img src="/aventador-svj.jpeg" alt="Dos superdeportivos vistos desde atrás, con llamaradas azules saliendo de los escapes" loading="lazy">
+              <img :src="base + 'aventador-svj.jpeg'" alt="Dos superdeportivos vistos desde atrás, con llamaradas azules saliendo de los escapes" loading="lazy">
             </figure>
           </article>
         </section>
