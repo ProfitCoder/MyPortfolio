@@ -1,17 +1,50 @@
 <script setup>
 import './assets/portfolio.css'
 import { nextTick, onMounted, onUnmounted, ref } from 'vue'
+import AficionSvj from './components/AficionSvj.vue'
+import { cargarEscena } from './components/svj/cargarEscena.js'
 
-const entrada = ref(0)
-const reproduciendoEntrada = ref(true)
-const titulo = ref(null)
-
+const base = import.meta.env.BASE_URL
 const apartados = ['perfil', 'proyectos', 'aficion']
 const apartado = ref('')
+const sectoresListos = ref(false)
+const fondosSector = ['ProfitCoder-Orbita.png', 'luna-crater.png', 'aventador-svj.jpeg']
+const cargaSectores = Promise.allSettled(fondosSector.map((fondo) => {
+  const imagen = new Image()
+  imagen.src = base + fondo
+  return imagen.decode()
+})).then(() => {
+  sectoresListos.value = true
+})
+const preferenciaMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)')
+const reproduciendoEntrada = ref(!preferenciaMovimiento.matches)
+
+async function terminarEntrada() {
+  const saltoConFoco = document.activeElement?.classList.contains('saltar-entrada')
+  reproduciendoEntrada.value = false
+  if (saltoConFoco) {
+    if (!apartado.value) await cargaSectores
+    await nextTick()
+    document.querySelector('main [data-foco-inicial], main .zona, main h2')?.focus({ preventScroll: true })
+  }
+}
+
+function actualizarMovimiento(evento) {
+  if (evento.matches) terminarEntrada()
+}
+
+function repetirEntrada(evento) {
+  if (evento.persisted) reproduciendoEntrada.value = !preferenciaMovimiento.matches
+}
+
+let apartadoAnterior = ''
 
 function sincronizarApartado() {
   const destino = window.location.hash.slice(1)
+  apartadoAnterior = apartado.value
   apartado.value = apartados.includes(destino) ? destino : ''
+  // La escena 3D se descarga solo al entrar en Afición, mientras dura el zoom.
+  if (apartado.value === 'aficion' && !preferenciaMovimiento.matches) cargarEscena().catch(() => {})
 }
 
 function prepararSalida(elemento) {
@@ -22,52 +55,35 @@ function prepararSalida(elemento) {
 
 function enfocarVista(elemento) {
   window.scrollTo({ top: 0, behavior: 'instant' })
-  elemento.querySelector('h2, .zona')?.focus({ preventScroll: true })
+  const origen = apartadoAnterior === 'aficion' ? elemento.querySelector('.zona-aficion') : null
+  const destino = origen ?? elemento.querySelector('[data-foco-inicial], h2, .zona')
+  destino?.focus({ preventScroll: true })
+}
+
+const navegacion = performance.getEntriesByType('navigation')[0]
+if (navegacion?.type === 'reload' && apartados.includes(window.location.hash.slice(1))) {
+  const { pathname, search } = window.location
+  window.history.replaceState(window.history.state, '', pathname + search)
 }
 
 sincronizarApartado()
 
-function repetirEntrada(evento) {
-  if (evento.persisted) {
-    entrada.value++
-    reproduciendoEntrada.value = true
-  }
-}
-
-async function terminarEntrada() {
-  const botonTeniaFoco = document.activeElement?.classList.contains('saltar-entrada')
-  reproduciendoEntrada.value = false
-
-  if (botonTeniaFoco) {
-    await nextTick()
-    titulo.value?.focus({ preventScroll: true })
-  }
-}
 
 onMounted(() => {
-  window.addEventListener('pageshow', repetirEntrada)
   window.addEventListener('hashchange', sincronizarApartado)
+  window.addEventListener('pageshow', repetirEntrada)
+  preferenciaMovimiento.addEventListener('change', actualizarMovimiento)
 })
 
 onUnmounted(() => {
-  window.removeEventListener('pageshow', repetirEntrada)
   window.removeEventListener('hashchange', sincronizarApartado)
+  window.removeEventListener('pageshow', repetirEntrada)
+  preferenciaMovimiento.removeEventListener('change', actualizarMovimiento)
 })
 </script>
 
 <template>
-  <header class="cabecera">
-    <h1 :key="entrada" ref="titulo" :class="{ 'titulo-entrada': reproduciendoEntrada }" tabindex="-1">
-      <span class="titulo-portfolio">My Portfolio</span>
-    </h1>
-    <nav :key="'nav-' + entrada" :class="{ 'contenido-entrada': reproduciendoEntrada }" aria-label="Secciones del portfolio">
-      <a href="#perfil">Perfil</a>
-      <a href="#proyectos">Proyectos</a>
-      <a href="#aficion">Afición</a>
-    </nav>
-  </header>
-
-  <main :key="'main-' + entrada" class="portfolio" :class="{ 'contenido-entrada': reproduciendoEntrada }">
+  <main class="portfolio" :inert="reproduciendoEntrada || (!apartado && !sectoresListos)">
     <Transition name="viaje-zona" mode="out-in" @before-leave="prepararSalida" @after-enter="enfocarVista">
       <nav v-if="!apartado" key="portada" class="mapa-portfolio" aria-label="Explora el portfolio">
         <a class="zona zona-perfil" href="#perfil">
@@ -89,7 +105,18 @@ onUnmounted(() => {
           </span>
         </a>
       </nav>
+      <AficionSvj v-else-if="apartado === 'aficion'" key="aficion" :activa="!reproduciendoEntrada" />
       <div v-else :key="apartado" class="vista-apartado">
+        <header class="cabecera">
+          <h1>
+            <span class="titulo-portfolio">My Portfolio</span>
+          </h1>
+          <nav aria-label="Secciones del portfolio">
+            <a href="#perfil">Perfil</a>
+            <a href="#proyectos">Proyectos</a>
+            <a href="#aficion">Afición</a>
+          </nav>
+        </header>
         <a class="volver-portada" href="#"><span aria-hidden="true">←</span> Volver a la portada</a>
 
 
@@ -105,7 +132,7 @@ onUnmounted(() => {
           </div>
 
           <article class="panel habilidades">
-            <img src="/ProfitCoder-Orbita.png" alt="" width="64" height="64">
+            <img :src="base + 'ProfitCoder-Orbita.png'" alt="" width="64" height="64">
             <h3>Habilidades</h3>
             <ul class="tecnologias" aria-label="Tecnologías">
               <li>Vue 3</li>
@@ -134,34 +161,26 @@ onUnmounted(() => {
             </div>
           </article>
         </section>
-
-        <section v-if="apartado === 'aficion'" id="aficion" class="seccion" aria-labelledby="titulo-aficion">
-          <h2 tabindex="-1" id="titulo-aficion">Afición</h2>
-          <article class="panel aficion">
-            <div class="aficion-detalle">
-              <h3>Lamborghini Aventador SVJ</h3>
-              <p class="descripcion">Me apasionan los coches, y el Aventador SVJ es uno de mis favoritos. Me llaman la atención su silueta, el alerón y el sonido de su V12.</p>
-            </div>
-            <figure class="aficion-imagen">
-              <img src="/aventador-svj.jpeg" alt="Dos superdeportivos vistos desde atrás, con llamaradas azules saliendo de los escapes" loading="lazy">
-            </figure>
-          </article>
-        </section>
       </div>
     </Transition>
   </main>
+  <p v-if="!reproduciendoEntrada && !apartado && !sectoresListos" class="cargando-sectores" role="status">
+    Cargando las tres zonas…
+  </p>
 
   <div class="fondo-espacial" aria-hidden="true">
-    <div :key="entrada" class="escena-espacial">
+    <div class="escena-espacial">
       <div class="estrellas"></div>
       <div class="estrellas-cercanas"></div>
-      <div v-if="reproduciendoEntrada" class="entrada-lunar" @animationend.self="terminarEntrada">
-        <div class="luna"></div>
-        <div class="interior-crater"></div>
-      </div>
     </div>
   </div>
-  <button v-if="reproduciendoEntrada" class="saltar-entrada" type="button" @click="terminarEntrada">
-    Saltar animación
-  </button>
+  <template v-if="reproduciendoEntrada">
+    <div class="entrada-lunar" aria-hidden="true" @animationend.self="terminarEntrada">
+      <div class="estrellas"></div>
+      <div class="estrellas-cercanas"></div>
+      <div class="luna"></div>
+      <div class="interior-crater"></div>
+    </div>
+    <button class="saltar-entrada" type="button" @click="terminarEntrada">Saltar animación</button>
+  </template>
 </template>
