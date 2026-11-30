@@ -11,9 +11,62 @@ body {
 }
 
 header h1 {
-  text-align: end;
-  padding: 10px;
-  margin-right: 5px;
+  text-align: start;
+  padding: 10px 15px;
+}
+
+.titulo-portfolio {
+  position: relative;
+  display: inline-block;
+}
+
+.titulo-portfolio::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -2px;
+  height: 2px;
+  border-radius: 2px;
+  background: #c7bcff;
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+@media (hover: hover) {
+  .titulo-portfolio:hover {
+    color: #e4deff;
+  }
+
+  .titulo-portfolio:hover::after {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  header h1:not(.titulo-entrada) .titulo-portfolio {
+    animation: flotacion-titulo 5s ease-in-out infinite;
+  }
+
+  .titulo-portfolio {
+    transition: color 260ms ease, transform 320ms ease, text-shadow 320ms ease;
+  }
+
+  .titulo-portfolio::after {
+    transition: opacity 260ms ease, transform 320ms ease;
+  }
+
+  @media (hover: hover) {
+    .titulo-portfolio:hover {
+      transform: translateX(4px);
+      text-shadow: 0 0 16px #b4aaff65;
+    }
+  }
+}
+
+@keyframes flotacion-titulo {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -3px; }
 }
 
 .fondo-espacial {
@@ -25,73 +78,168 @@ header h1 {
   background: radial-gradient(ellipse at bottom, #191919 0%, #050505 60%);
 }
 
-.estrellas {
+.escena-espacial,
+.estrellas,
+.estrellas-cercanas {
   position: absolute;
   inset: 0;
+}
+
+.estrellas {
   background-image:
     radial-gradient(1px 1px at 20px 30px, #fff 95%, transparent),
-    radial-gradient(2px 2px at 90px 80px, #ffffff80 95%, transparent),
+    radial-gradient(1px 1px at 90px 80px, #ffffff80 95%, transparent),
     radial-gradient(1px 1px at 150px 120px, #fff 95%, transparent),
     radial-gradient(1px 1px at 70px 160px, #ffffff60 95%, transparent);
   background-size: 193px 197px, 317px 293px, 233px 251px, 409px 367px;
-  animation: parpadeo 5s ease-in-out infinite alternate;
+  opacity: 0.7;
 }
 
-@keyframes parpadeo {
-  from { opacity: 0.35; }
-  to { opacity: 0.9; }
+.estrellas-cercanas {
+  background-image:
+    radial-gradient(2px 2px at 39px 61px, #e9e5ff 75%, transparent),
+    radial-gradient(1.5px 1.5px at 142px 97px, #fff 85%, transparent);
+  background-size: 311px 293px, 397px 313px;
+  opacity: 0.65;
 }
 
-.fugaz {
-  position: absolute;
-  top: 8%;
-  left: 65%;
-  width: 160px;
-  height: 2px;
-  opacity: 0;
-  background: linear-gradient(90deg, transparent, #fff);
-  border-radius: 50%;
-  transform: rotate(135deg);
-  animation: estrella-fugaz 9s linear infinite;
+.entrada-lunar,
+.saltar-entrada {
+  display: none;
 }
 
-.fugaz:nth-of-type(2) {
-  top: 20%;
-  left: 90%;
-  animation-delay: 3s;
-  animation-duration: 12s;
-}
-
-.fugaz:nth-of-type(3) {
-  top: 5%;
-  left: 40%;
-  animation-delay: 6s;
-  animation-duration: 15s;
-}
-
-@keyframes estrella-fugaz {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0) rotate(135deg);
+@media (prefers-reduced-motion: no-preference) {
+  #app {
+    --duracion-entrada: 5s;
   }
 
-  2% {
-    opacity: 1;
+  .entrada-lunar {
+    display: grid;
+    position: absolute;
+    inset: 0;
+    place-items: center;
+    overflow: hidden;
+    animation: salida-del-crater var(--duracion-entrada) both;
   }
 
-  12%, 100% {
-    opacity: 0;
-    transform: translate(-500px, 500px) rotate(135deg);
+  .saltar-entrada {
+    display: block;
+    position: fixed;
+    inset: 1rem 1rem auto auto;
+    z-index: 1;
+    padding: 0.6rem 0.95rem;
+    border: 1px solid #ffffff55;
+    border-radius: 0.45rem;
+    background: #101014e8;
+    color: #f3f3f6;
+    font: inherit;
+    cursor: pointer;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .estrellas,
-  .fugaz {
-    animation: none;
+  .saltar-entrada:hover,
+  .saltar-entrada:focus-visible {
+    border-color: #fff;
+  }
+
+  .luna {
+    width: clamp(156px, 41vmin, 420px);
+    aspect-ratio: 1;
+    background: url('/luna-crater.png') center / contain no-repeat;
+    transform-origin: 49% 50%;
+    animation: trayectoria-lunar var(--duracion-entrada) both;
+  }
+
+  .interior-crater {
+    position: absolute;
+    inset: -8%;
+    background: #050505;
+    overflow: hidden;
+    animation: entrada-al-crater var(--duracion-entrada) both;
+  }
+
+  .interior-crater::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at center, transparent 31%, #0505058c 100%),
+      url('/interior-crater.png') center / cover no-repeat;
+    animation: descenso-por-el-crater var(--duracion-entrada) both;
   }
 
   .estrellas {
-    opacity: 0.6;
+    animation: movimiento-del-cielo var(--duracion-entrada) both;
   }
+
+  .estrellas-cercanas {
+    --escala-inicial: 1.28;
+    --escala-intermedia: 1.42;
+    animation: movimiento-del-cielo var(--duracion-entrada) both;
+  }
+
+  .titulo-entrada {
+    animation: entrada-encabezado var(--duracion-entrada) both;
+  }
+}
+
+@keyframes trayectoria-lunar {
+  0% {
+    opacity: 0;
+    transform: translate(-1.8vw, 0.9vh) scale(0.75) rotate(-4deg);
+    animation-timing-function: cubic-bezier(0.18, 0.55, 0.35, 1);
+  }
+
+  20% {
+    opacity: 1;
+    transform: translate(-0.7vw, 0.3vh) scale(1) rotate(-2deg);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.6, 0.65);
+  }
+
+  44% {
+    transform: scale(2.6);
+    animation-timing-function: cubic-bezier(0.33, 0.25, 0.53, 0.72);
+  }
+
+  62% { opacity: 1; transform: scale(10); }
+  68%, 100% { opacity: 0; transform: scale(14); }
+}
+
+@keyframes entrada-al-crater {
+  0%, 54% { opacity: 0; }
+  65%, 100% { opacity: 1; }
+}
+
+@keyframes descenso-por-el-crater {
+  0%, 54% {
+    opacity: 1;
+    transform: scale(0.96) rotate(-2deg);
+    animation-timing-function: cubic-bezier(0.48, 0.05, 0.62, 0.75);
+  }
+
+  72% { opacity: 1; transform: scale(1.65) rotate(1deg); }
+  84%, 100% { opacity: 0; transform: scale(4) rotate(4deg); }
+}
+
+@keyframes salida-del-crater {
+  0%, 81% { opacity: 1; animation-timing-function: ease-out; }
+  96%, 100% { opacity: 0; visibility: hidden; }
+}
+
+@keyframes movimiento-del-cielo {
+  0% { transform: scale(var(--escala-inicial, 1.12)); }
+  64% {
+    transform: scale(var(--escala-intermedia, 1.2));
+    animation-timing-function: cubic-bezier(0.18, 0.66, 0.2, 1);
+  }
+  100% { transform: scale(1); }
+}
+
+@keyframes entrada-encabezado {
+  0%, 87% {
+    opacity: 0;
+    transform: translateY(14px);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  100% { opacity: 1; transform: translateY(0); }
 }
