@@ -4,6 +4,10 @@ import { nextTick, onMounted, onUnmounted, ref } from 'vue'
 import AficionSvj from './components/AficionSvj.vue'
 import { cargarEscena } from './components/svj/cargarEscena.js'
 
+const entrada = ref(0)
+const reproduciendoEntrada = ref(true)
+const titulo = ref(null)
+
 const base = import.meta.env.BASE_URL
 const apartados = ['perfil', 'proyectos', 'aficion']
 const apartado = ref('')
@@ -159,6 +163,19 @@ onUnmounted(() => {
               <p class="descripcion">Portfolio personal con una entrada lunar animada y una interfaz adaptable a móvil.</p>
               <a class="enlace" href="https://github.com/ProfitCoder/MyPortfolio">Ver repositorio <span aria-hidden="true">↗</span></a>
             </div>
+          </article>
+        </section>
+
+        <section v-if="apartado === 'aficion'" id="aficion" class="seccion" aria-labelledby="titulo-aficion">
+          <h2 tabindex="-1" id="titulo-aficion">Afición</h2>
+          <article class="panel aficion">
+            <div class="aficion-detalle">
+              <h3>Lamborghini Aventador SVJ</h3>
+              <p class="descripcion">Me apasionan los coches, y el Aventador SVJ es uno de mis favoritos. Me llaman la atención su silueta, el alerón y el sonido de su V12.</p>
+            </div>
+            <figure class="aficion-imagen">
+              <img :src="base + 'aventador-svj.jpeg'" alt="Dos superdeportivos vistos desde atrás, con llamaradas azules saliendo de los escapes" loading="lazy">
+            </figure>
           </article>
         </section>
       </div>
