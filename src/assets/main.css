@@ -1,35 +1,97 @@
-@import './base.css';
-
-#app {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  font-weight: normal;
+* {
+  margin: 0;
+  padding: 0;
 }
 
-a,
-.green {
-  text-decoration: none;
-  color: hsla(160, 100%, 37%, 1);
-  transition: 0.4s;
-  padding: 3px;
+body {
+  min-height: 100vh;
+  background: #050505;
+  color: #fff;
+  isolation: isolate;
 }
 
-@media (hover: hover) {
-  a:hover {
-    background-color: hsla(160, 100%, 37%, 0.2);
+header h1 {
+  text-align: end;
+  padding: 10px;
+  margin-right: 5px;
+}
+
+.fondo-espacial {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(ellipse at bottom, #191919 0%, #050505 60%);
+}
+
+.estrellas {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 20px 30px, #fff 95%, transparent),
+    radial-gradient(2px 2px at 90px 80px, #ffffff80 95%, transparent),
+    radial-gradient(1px 1px at 150px 120px, #fff 95%, transparent),
+    radial-gradient(1px 1px at 70px 160px, #ffffff60 95%, transparent);
+  background-size: 193px 197px, 317px 293px, 233px 251px, 409px 367px;
+  animation: parpadeo 5s ease-in-out infinite alternate;
+}
+
+@keyframes parpadeo {
+  from { opacity: 0.35; }
+  to { opacity: 0.9; }
+}
+
+.fugaz {
+  position: absolute;
+  top: 8%;
+  left: 65%;
+  width: 160px;
+  height: 2px;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, #fff);
+  border-radius: 50%;
+  transform: rotate(135deg);
+  animation: estrella-fugaz 9s linear infinite;
+}
+
+.fugaz:nth-of-type(2) {
+  top: 20%;
+  left: 90%;
+  animation-delay: 3s;
+  animation-duration: 12s;
+}
+
+.fugaz:nth-of-type(3) {
+  top: 5%;
+  left: 40%;
+  animation-delay: 6s;
+  animation-duration: 15s;
+}
+
+@keyframes estrella-fugaz {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(135deg);
+  }
+
+  2% {
+    opacity: 1;
+  }
+
+  12%, 100% {
+    opacity: 0;
+    transform: translate(-500px, 500px) rotate(135deg);
   }
 }
 
-@media (min-width: 1024px) {
-  body {
-    display: flex;
-    place-items: center;
+@media (prefers-reduced-motion: reduce) {
+  .estrellas,
+  .fugaz {
+    animation: none;
   }
 
-  #app {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    padding: 0 2rem;
+  .estrellas {
+    opacity: 0.6;
   }
 }
