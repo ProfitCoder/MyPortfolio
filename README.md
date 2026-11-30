@@ -1,58 +1,45 @@
-# MyPortfolioVue
+# MyPortfolio · ProfitCoder
 
-This template should help get you started developing with Vue 3 in Vite.
+Portfolio personal de Pablo Manuel Fernández Velázquez. Presenta mi perfil de desarrollo web, mis habilidades y mis proyectos, y reúne mi afición por los coches en una experiencia interactiva inspirada en el Lamborghini Aventador SVJ.
 
-## Entrada cinematográfica de «Afición»
+[Ver el portfolio](https://profitcoder.github.io/MyPortfolio/) · [Mi perfil en GitHub](https://github.com/ProfitCoder)
 
-Al abrir `#aficion` desde el selector, `src/components/AficionSvj.vue` reproduce un recorrido de unos 10 s (zoom del triángulo → órbita exterior → ventanilla del conductor → pantalla central) y termina en un panel HTML con el contenido del portfolio.
+## Experiencia web
 
-- **Técnica:** escena WebGL con [Three.js](https://threejs.org/) (`src/components/svj/escenaSvj.js`). La cámara sigue puntos de paso interpolados con una spline de Hermite; la pantalla de la consola se proyecta en cada fotograma para colocar encima el panel HTML.
-- **Carga:** Three.js y la escena van en un fragmento aparte que solo se descarga al entrar en Afición (`src/components/svj/cargarEscena.js`).
-- **Alternativas:** con `prefers-reduced-motion`, sin WebGL o si el fragmento no carga, se muestra el mismo panel sobre un fondo estático. «Saltar animación» abre el panel en cualquier momento.
+- **Entrada lunar.** Una secuencia animada da paso al selector de apartados. Se puede saltar en cualquier momento.
+- **Perfil y proyectos.** El portfolio reúne mis habilidades, mi perfil de GitHub y el código de mis proyectos.
+- **Afición.** Una cámara recorre una escena 3D del Aventador y termina en un panel HTML interactivo inspirado en su consola. La escena se carga al abrir el apartado. El panel también está disponible al saltar la secuencia, con movimiento reducido o si WebGL no está disponible.
 
-### Recursos y licencias
+## Uso de inteligencia artificial
 
-| Recurso | Procedencia | Licencia |
-| --- | --- | --- |
-| Three.js (`three`, npm) | https://github.com/mrdoob/three.js | MIT |
-| Garaje (panal de LED, paredes, suelo) y coche de reserva | Geometría procedural escrita en `escenaSvj.js` | Propia del repositorio |
-| `public/modelos/aventador-svj.glb` | «Lamborghini Aventador with Interior» de BlackCube (https://sketchfab.com/blackcube4) en Sketchfab: https://sketchfab.com/3d-models/lamborghini-aventador-with-interior-36eb1fa54a0d4be695d4cd90c30f4ff1. Optimizado con `npm run modelo -- <original.glb>` (de 51 MB a 5 MB) | CC‑BY 4.0: hay que citar al autor (esta línea). Si el archivo falta, se usa el coche procedural |
-| `public/svj-interior.webp` | Foto del habitáculo aportada por el autor del portfolio; se usa en el último plano | Comprobar los derechos antes de publicar |
-| `public/aventador-svj.jpeg` | Ya estaba en el repositorio; fondo del triángulo de Afición | Sin cambios |
+Utilizo asistentes de IA como apoyo para adaptarme a la forma en que está evolucionando el desarrollo web. Los uso para explorar ideas, prototipar interacciones, revisar código y diagnosticar errores. Las decisiones de diseño, la integración y la revisión del resultado forman parte de mi trabajo en el proyecto. Este portfolio recoge tanto lo que construyo como la forma en que aprendo a trabajar con herramientas actuales.
 
-El último plano funde la escena 3D con `svj-interior.webp`; las esquinas de su pantalla están en `PANTALLA_FOTO` (`AficionSvj.vue`). Si el GLB tiene el morro o el conductor al revés, se corrige con `AJUSTE_MODELO.giroY` en `escenaSvj.js`.
+## Desarrollo
 
-## Recommended IDE Setup
+El proyecto usa Vue 3, Vite, Three.js, JavaScript y CSS. Para reproducir el entorno de GitHub Actions, usa Node.js 24.12 o posterior de la rama 24.
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
-
-## Recommended Browser Setup
-
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
-
-```sh
-npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
+```bash
+npm ci
 npm run dev
 ```
 
-### Compile and Minify for Production
+Para compilar y previsualizar la versión de producción:
 
-```sh
+```bash
 npm run build
+npm run preview
 ```
+
+GitHub Actions instala las dependencias, ejecuta la compilación y publica `dist` en GitHub Pages cuando se actualiza `main`. La base de publicación de Vite es `/MyPortfolio/`.
+
+## Créditos y recursos externos
+
+- [Lamborghini Aventador with Interior](https://sketchfab.com/3d-models/lamborghini-aventador-with-interior-36eb1fa54a0d4be695d4cd90c30f4ff1), de [BlackCube](https://sketchfab.com/blackcube4), bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). La ficha atribuye el interior a UltraMirage y el exterior a SDC PERFORMANCE. El GLB del repositorio se ha optimizado para la web. Si necesitas regenerarlo, ejecuta `npm run modelo -- <original.glb>`.
+- [Three.js](https://github.com/mrdoob/three.js), bajo licencia MIT.
+- Las fotografías y marcas de terceros conservan los derechos de sus titulares. Las fotografías del selector y del habitáculo se incluyen como recursos visuales. Su procedencia y derechos de reutilización deben confirmarse antes de volver a publicarlas en otro proyecto.
+
+## Aviso de derechos y reutilización
+
+© 2026 Pablo Manuel Fernández Velázquez (ProfitCoder). Todos los derechos reservados sobre las aportaciones originales del autor al portfolio. El código y los contenidos propios se muestran para consulta. Para reutilizarlos, publicarlos o distribuirlos fuera de los usos permitidos por la ley y por los términos de GitHub, solicita autorización previa por escrito.
+
+Los usos que infrinjan estos derechos podrán denunciarse ante la plataforma correspondiente y, cuando proceda, dar lugar a una reclamación. Los recursos de terceros se rigen por sus propias licencias. Este aviso no modifica los permisos que esas licencias conceden.
