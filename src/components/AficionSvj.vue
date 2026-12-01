@@ -176,14 +176,18 @@ async function prepararEscena() {
   try {
     const { crearEscena, cargarModelo } = await cargarEscena()
     if (desmontado) return
-    const modelo = await cargarModelo(`${base}modelos/aventador-svj.glb`, {
-      senal: cancelador.signal,
-      alProgreso: (p) => (progreso.value = Math.round(p * 100)),
-    })
+    const [modelo, garajeModelo] = await Promise.all([
+      cargarModelo(`${base}modelos/aventador-svj.glb`, {
+        senal: cancelador.signal,
+        alProgreso: (p) => (progreso.value = Math.round(p * 100)),
+      }),
+      cargarModelo(`${base}modelos/garaje.glb`, { senal: cancelador.signal }),
+    ])
     if (desmontado || fase.value === 'final') return
     escena = crearEscena({
       lienzo: lienzo.value,
       modelo,
+      garajeModelo,
       medirPanel: () => marco.value.getBoundingClientRect(),
       alFotograma: pintarFinal,
       alTerminar: terminar,

@@ -297,6 +297,31 @@ function crearGaraje() {
   return grupo
 }
 
+// Garaje GLB («Parking garage», Idmenthal, CC-BY 4.0): se apoya en el suelo y
+// se desplaza para que la plaza elegida quede en el origen, donde está el coche.
+// `centro` está en metros respecto al centro de su planta; `giroY` en radianes.
+export const AJUSTE_GARAJE = { centro: [0, 0], giroY: 0 }
+
+function prepararGaraje(raiz) {
+  raiz.rotation.y = AJUSTE_GARAJE.giroY
+  raiz.updateMatrixWorld(true)
+  const caja = new THREE.Box3().setFromObject(raiz)
+  const centro = caja.getCenter(new THREE.Vector3())
+  raiz.position.set(
+    -centro.x - AJUSTE_GARAJE.centro[0],
+    -caja.min.y,
+    -centro.z - AJUSTE_GARAJE.centro[1],
+  )
+  raiz.traverse((o) => {
+    if (!o.isMesh) return
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      m.side = THREE.DoubleSide
+      if ('transmission' in m) m.transmission = 0
+    }
+  })
+  return raiz
+}
+
 // Ajusta un modelo GLB al tamaño real del SVJ (4,943 × 2,098 × 1,136 m),
 // apoyado en el suelo, con el morro hacia +X y el conductor en -Z.
 export const AJUSTE_MODELO = { giroY: 0, largo: 4.943 }
@@ -424,7 +449,7 @@ function medirPantallaModelo(raiz) {
   return { centro, R, U, N, ancho: z1 - z0, alto: u1 - u0 }
 }
 
-export function crearEscena({ lienzo, modelo = null, medirPanel, alFotograma, alTerminar, alFallo }) {
+export function crearEscena({ lienzo, modelo = null, garajeModelo = null, medirPanel, alFotograma, alTerminar, alFallo }) {
   const renderer = new THREE.WebGLRenderer({ canvas: lienzo, alpha: false, antialias: true, powerPreference: 'high-performance' })
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.15
@@ -433,26 +458,32 @@ export function crearEscena({ lienzo, modelo = null, medirPanel, alFotograma, al
   const escena = new THREE.Scene()
   const camara = new THREE.PerspectiveCamera(40, 1, 0.2, 80)
 
-  const garaje = crearGaraje()
-  escena.add(garaje)
+  // Garaje: el GLB descargado si está disponible; si no, el procedural.
+  const garaje = garajeModelo ? prepararGaraje(garajeModelo) : crearGaraje()
 
-  // Mapa de reflejos con el mismo garaje: el panal de LED se refleja en la pintura.
+  // Mapa de reflejos con el mismo garaje, para que la pintura refleje sus luces.
   const sala = new THREE.Scene()
   sala.background = new THREE.Color(0x0c0c10)
-  const copia = crearGaraje()
-  sala.add(copia)
-  const sueloSala = new THREE.Mesh(new THREE.PlaneGeometry(GARAJE.ancho, GARAJE.fondo), new THREE.MeshBasicMaterial({ color: 0x2a2a30 }))
-  sueloSala.rotation.x = -Math.PI / 2
-  sala.add(sueloSala)
-  sala.add(new THREE.AmbientLight(0xffffff, 1.2))
+  const temporales = new THREE.Group()
+  if (garajeModelo) {
+    sala.add(garaje)
+  } else {
+    temporales.add(crearGaraje())
+    const sueloSala = new THREE.Mesh(new THREE.PlaneGeometry(GARAJE.ancho, GARAJE.fondo), new THREE.MeshBasicMaterial({ color: 0x2a2a30 }))
+    sueloSala.rotation.x = -Math.PI / 2
+    temporales.add(sueloSala)
+  }
+  sala.add(temporales)
+  sala.add(new THREE.AmbientLight(0xffffff, garajeModelo ? 2.2 : 1.2))
   const pmrem = new THREE.PMREMGenerator(renderer)
   const entorno = pmrem.fromScene(sala, 0.02, 0.1, 60)
   pmrem.dispose()
-  sala.traverse((o) => {
+  temporales.traverse((o) => {
     o.geometry?.dispose()
     o.material?.map?.dispose()
     o.material?.dispose()
   })
+  escena.add(garaje)
   escena.environment = entorno.texture
   escena.environmentIntensity = 0.9
 
@@ -668,6 +699,8 @@ export function crearEscena({ lienzo, modelo = null, medirPanel, alFotograma, al
     escena,
   )
   suelo.rotation.x = -Math.PI / 2
+  // El garaje descargado ya trae su propio suelo.
+  suelo.visible = !garajeModelo
   const sombra = malla(
     new THREE.PlaneGeometry(6.6, 3.4),
     new THREE.MeshBasicMaterial({ map: texturaSombra(), transparent: true, depthWrite: false }),
@@ -740,15 +773,39 @@ export function crearEscena({ lienzo, modelo = null, medirPanel, alFotograma, al
     const enOrbita = (grados, radio, altura) => new THREE.Vector3(Math.cos(rad(grados)) * radio, altura, Math.sin(rad(grados)) * radio)
     const S = pantallaCoche.centro
     const frente = (d, du = 0) => S.clone().addScaledVector(pantallaCoche.N, d).addScaledVector(pantallaCoche.U, du)
-    const claves = [{ t: INICIO, p: enOrbita(222, R * 1.16, 0.6), o: new THREE.Vector3(0, 0.52, 0), fov: fovExterior }]
-    const pasos = 12
+    // Radio máximo sin pilares, grado a grado: si un pilar del garaje queda
+    // entre el coche y la cámara, la cámara pasa por delante de él.
+    const rayo = new THREE.Raycaster()
+    const radioLibre = new Map()
+    const radioEn = (grados) => {
+      const g = Math.round(grados)
+      if (!radioLibre.has(g)) {
+        let radio = Infinity
+        for (const y of [0.7, 1.2, 1.6]) {
+          rayo.set(new THREE.Vector3(0, y, 0), new THREE.Vector3(Math.cos(rad(g)), 0, Math.sin(rad(g))))
+          rayo.far = R * 1.3
+          const golpe = rayo.intersectObject(garaje, true)[0]
+          if (golpe) radio = Math.min(radio, golpe.distance - 0.8)
+        }
+        radioLibre.set(g, Math.max(3.6, radio))
+      }
+      return radioLibre.get(g)
+    }
+    // El tramo entre dos puntos de control también debe quedar libre.
+    const radioSeguro = (grados, radio, margen = 10) => {
+      let r = radio
+      for (let g = grados - margen; g <= grados + margen; g++) r = Math.min(r, radioEn(g))
+      return r
+    }
+    const claves = [{ t: INICIO, p: enOrbita(222, radioSeguro(222, R * 1.16), 0.6), o: new THREE.Vector3(0, 0.52, 0), fov: fovExterior }]
+    const pasos = 24
     for (let i = 0; i <= pasos; i++) {
       const s = i / pasos
       const e = 0.3 * s + 0.7 * s * s * (3 - 2 * s)
       const arco = Math.sin(Math.PI * e)
       claves.push({
         t: 1 + 4.5 * s,
-        p: enOrbita(mezclar(215, -78, e), R * (1 - 0.08 * arco), mezclar(0.68, 1.04, e) + 0.36 * arco),
+        p: enOrbita(mezclar(215, -78, e), radioSeguro(mezclar(215, -78, e), R * (1 - 0.08 * arco)), mezclar(0.68, 1.04, e) + 0.36 * arco),
         o: new THREE.Vector3(mezclar(0, 0.2, e), mezclar(0.55, 0.84, e), 0),
         fov: fovExterior,
       })
@@ -948,7 +1005,7 @@ export function crearEscena({ lienzo, modelo = null, medirPanel, alFotograma, al
           m.dispose()
         }
       })
-      if (modelo) modelo.traverse((o) => {
+      for (const raiz of [modelo, garajeModelo]) raiz?.traverse((o) => {
         const materiales = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []
         for (const m of materiales) for (const v of Object.values(m)) if (v?.isTexture) v.dispose()
       })
