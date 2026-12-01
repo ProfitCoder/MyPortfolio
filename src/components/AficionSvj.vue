@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { cargarEscena } from './svj/cargarEscena.js'
 
 // `activa` es falsa mientras la entrada lunar sigue tapando la página.
@@ -8,6 +8,60 @@ const props = defineProps({
 })
 
 const base = import.meta.env.BASE_URL
+
+const destacados = [
+  {
+    id: 'L6bHkovm8cY',
+    titulo: 'Lamborghini Huracán EVO en circuito',
+    canal: 'Mamifer',
+    descripcion: 'Una experiencia al volante del Huracán EVO en circuito. El sonido de su motor es uno de los protagonistas del vídeo.',
+  },
+  {
+    id: 'qsdKBssf6xs',
+    titulo: 'Ferrari 488 Spyder en circuito',
+    canal: 'Mamifer',
+    descripcion: 'El creador prueba un Ferrari 488 en circuito y cuenta cómo vive la experiencia desde el asiento del conductor.',
+  },
+  {
+    id: 'Kow1Gs3BZKA',
+    titulo: 'Puerto Banús en agosto',
+    canal: 'Mamiferspt',
+    descripcion: 'Una recopilación de superdeportivos en Puerto Banús, entre ellos un Bugatti Hermès, un McLaren Senna y dos Aventador SVJ.',
+  },
+  {
+    id: '65bXxqUs17E',
+    titulo: 'Mónaco, 8 de junio de 2025',
+    canal: 'Mamiferspt',
+    descripcion: 'Una jornada de avistamientos en Mónaco con coches como el Bugatti Pur Sport, el Ferrari LaFerrari y el Aston Martin Valkyrie.',
+  },
+]
+
+const canales = [
+  {
+    nombre: '@Mamiferillo',
+    avatar: 'canales/mamiferillo.jpg',
+  },
+  {
+    nombre: '@Mamiferspt',
+    avatar: 'canales/mamiferspt.jpg',
+  },
+]
+
+const reproduciendo = shallowRef(null)
+
+
+async function reproducir(elemento, evento) {
+  const parametros = new URLSearchParams({ autoplay: '1', playsinline: '1' })
+
+  const tarjeta = evento.currentTarget.parentElement
+  reproduciendo.value = {
+    elemento,
+    url: 'https://www.youtube-nocookie.com/embed/' + elemento.id + '?' + parametros,
+  }
+
+  await nextTick()
+  tarjeta.querySelector('iframe')?.focus({ preventScroll: true })
+}
 const movimientoReducido = window.matchMedia('(prefers-reduced-motion: reduce)')
 
 // Foto del habitáculo (800 × 800) y esquinas de su pantalla central:
@@ -232,6 +286,17 @@ onBeforeUnmount(() => {
     :class="{ 'en-recorrido': fase === 'recorrido', 'con-escena': escenaLista }"
     aria-labelledby="titulo-aficion"
   >
+    <svg class="filtro-cabina" width="0" height="0" aria-hidden="true">
+      <filter id="cabina-detalles-blancos" color-interpolation-filters="sRGB">
+        <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  6 -7 -0.5 0 -0.22" result="mascaraRoja" />
+        <feColorMatrix in="SourceGraphic" type="matrix" values="0.68 0 0 0 0.32  0.68 0 0 0 0.32  0.68 0 0 0 0.32  0 0 0 1 0" result="detalleBlanco" />
+        <feComposite in="detalleBlanco" in2="mascaraRoja" operator="in" result="acabado" />
+        <feMerge>
+          <feMergeNode in="SourceGraphic" />
+          <feMergeNode in="acabado" />
+        </feMerge>
+      </filter>
+    </svg>
     <div class="fondo-estatico" aria-hidden="true" :style="{ backgroundImage: `url(${base}svj-interior.webp)` }"></div>
     <canvas ref="lienzo" class="lienzo" aria-hidden="true"></canvas>
     <div ref="capaFoto" class="capa-foto" aria-hidden="true">
@@ -249,7 +314,7 @@ onBeforeUnmount(() => {
       >
         <header class="barra-pantalla">
           <a class="volver" href="#"><span aria-hidden="true">←</span> Volver a la portada</a>
-          <span class="modelo">Aventador SVJ</span>
+          <span class="modelo">Hobbies</span>
         </header>
         <svg class="pulso" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true">
           <polyline points="0,24 70,24 82,8 94,34 106,24 250,24 262,4 276,38 288,24 400,24" />
@@ -257,42 +322,54 @@ onBeforeUnmount(() => {
 
         <div class="contenido-pantalla">
           <div class="presentacion-pantalla">
-            <p class="etiqueta">Desarrollo web</p>
-            <h2 id="titulo-aficion">Pablo <span aria-hidden="true">·</span> ProfitCoder</h2>
-            <p class="descripcion">Desarrollo interfaces web con Vue y JavaScript. Aquí reúno mi código, mis proyectos y mi afición por los coches.</p>
+            <h2 id="titulo-aficion">El mundo del motor<span>.</span></h2>
+            <p class="descripcion">Me gustan los coches por su diseño, su mecánica y el sonido de sus motores. El Lamborghini Aventador SVJ es uno de mis favoritos por su silueta, su alerón y su V12. En mis canales de YouTube subo vídeos de coches, desde experiencias en circuito hasta avistamientos de superdeportivos.</p>
           </div>
 
-          <section class="tarjeta" aria-labelledby="pantalla-github">
-            <h3 id="pantalla-github">GitHub</h3>
-            <p class="descripcion">Mi código y mis repositorios.</p>
-            <a class="boton boton-principal" href="https://github.com/ProfitCoder">github.com/ProfitCoder <span aria-hidden="true">↗</span></a>
-          </section>
-
-          <section class="tarjeta" aria-labelledby="pantalla-habilidades">
-            <h3 id="pantalla-habilidades">Habilidades</h3>
-            <ul class="tecnologias" aria-label="Tecnologías">
-              <li>Vue 3</li>
-              <li>JavaScript</li>
-              <li>HTML</li>
-              <li>CSS</li>
-              <li>Git</li>
-              <li>Vite</li>
+          <section aria-labelledby="youtube-canales">
+            <h3 id="youtube-canales" class="grupo-titulo">Mis canales de YouTube</h3>
+            <ul class="perfiles-youtube">
+              <li v-for="canal in canales" :key="canal.nombre">
+                <a class="perfil-youtube" :href="'https://www.youtube.com/' + canal.nombre" target="_blank" rel="noopener noreferrer">
+                  <img :src="base + canal.avatar" alt="" width="80" height="80" decoding="async">
+                  <span>{{ canal.nombre }}</span>
+                  <span class="salir-canal" aria-hidden="true">↗</span>
+                </a>
+              </li>
             </ul>
           </section>
 
-          <section class="tarjeta" aria-labelledby="pantalla-proyectos">
-            <h3 id="pantalla-proyectos">Proyectos</h3>
-            <p class="descripcion"><strong>My Portfolio.</strong> Portfolio personal con una entrada lunar animada y una interfaz adaptable a móvil.</p>
-            <div class="acciones-tarjeta">
-              <a class="boton boton-secundario" href="#proyectos">Ver proyectos <span aria-hidden="true">→</span></a>
-              <a class="boton boton-secundario" href="https://github.com/ProfitCoder/MyPortfolio">Ver repositorio <span aria-hidden="true">↗</span></a>
+          <section aria-labelledby="youtube-videos">
+            <h3 id="youtube-videos" class="grupo-titulo">Vídeos destacados</h3>
+            <div class="previas-youtube">
+              <article v-for="elemento in destacados" :key="elemento.id" class="tarjeta">
+                <h4>{{ elemento.titulo }}</h4>
+                <p class="autor-video">{{ elemento.canal }}</p>
+                <div class="marco-video">
+                  <iframe
+                    v-if="reproduciendo?.elemento === elemento"
+                    :src="reproduciendo.url"
+                    :title="'Reproductor de YouTube: ' + elemento.titulo"
+                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                    referrerpolicy="strict-origin-when-cross-origin"
+                    allowfullscreen
+                  ></iframe>
+                  <button
+                    v-else
+                    type="button"
+                    class="previa-video"
+                    :aria-label="'Reproducir ' + elemento.titulo"
+                    @click="reproducir(elemento, $event)"
+                  >
+                    <img :src="'https://i.ytimg.com/vi/' + elemento.id + '/hqdefault.jpg'" alt="" loading="lazy" decoding="async">
+                    <span class="reproducir-video" aria-hidden="true">▶</span>
+                  </button>
+                </div>
+                <p class="descripcion-video">{{ elemento.descripcion }}</p>
+              </article>
             </div>
           </section>
 
-          <section class="tarjeta tarjeta-aficion" aria-labelledby="pantalla-aficion">
-            <h3 id="pantalla-aficion">Afición · Lamborghini Aventador SVJ</h3>
-            <p class="descripcion">Me apasionan los coches, y el Aventador SVJ es uno de mis favoritos. Me llaman la atención su silueta, el alerón y el sonido de su V12.</p>
-          </section>
         </div>
       </article>
     </div>
@@ -321,6 +398,15 @@ onBeforeUnmount(() => {
   transform: none;
 }
 
+.filtro-cabina {
+  position: absolute;
+  pointer-events: none;
+}
+
+.capa-foto img {
+  filter: url(#cabina-detalles-blancos);
+}
+
 .fondo-estatico,
 .lienzo,
 .capa-foto {
@@ -332,7 +418,7 @@ onBeforeUnmount(() => {
 
 .fondo-estatico {
   background: #050505 42% 45% / cover no-repeat;
-  filter: blur(10px) brightness(0.32) saturate(0.85);
+  filter: url(#cabina-detalles-blancos) blur(10px) brightness(0.32) saturate(0.85);
   scale: 1.08;
 }
 
@@ -503,7 +589,7 @@ onBeforeUnmount(() => {
 .contenido-pantalla {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: clamp(12px, 1.8vw, 18px);
   min-height: 0;
@@ -513,19 +599,10 @@ onBeforeUnmount(() => {
   scrollbar-color: #ffb54766 transparent;
 }
 
-.presentacion-pantalla {
-  grid-row: span 2;
-  align-self: center;
-}
-
-.pantalla-consola .etiqueta {
-  color: var(--ambar);
-}
-
 .presentacion-pantalla h2 {
-  margin-block: 8px 14px;
-  font-size: clamp(2.1rem, 5.2vw, 3.7rem);
-  line-height: 1.02;
+  margin-bottom: 8px;
+  font-size: clamp(1.9rem, 5vw, 3.4rem);
+  line-height: 1.05;
   letter-spacing: -0.06em;
 }
 
@@ -537,74 +614,139 @@ onBeforeUnmount(() => {
   color: #cfc8bc;
 }
 
+.grupo-titulo {
+  margin-bottom: 8px;
+  font-size: 1.05rem;
+}
+
+.previas-youtube {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, 2vw, 18px);
+}
+
 .tarjeta {
-  padding: clamp(14px, 2vw, 20px);
+  min-width: 0;
+  padding: clamp(8px, 1.4vw, 14px);
   border: 1px solid #ffb54730;
   border-radius: 12px;
   background: #0d0c0bd9;
 }
 
-.tarjeta h3 {
+.tarjeta h4 {
   margin-bottom: 8px;
-  font-size: 1.12rem;
-  letter-spacing: -0.02em;
+  font-size: clamp(0.88rem, 2vw, 1.05rem);
 }
 
-.tarjeta .descripcion {
-  max-width: 62ch;
-  line-height: 1.6;
+.presentacion-pantalla .descripcion {
+  max-width: 70ch;
+  line-height: 1.65;
 }
 
-.tarjeta .descripcion strong {
-  color: #fff;
+.descripcion-video {
+  margin-top: 10px;
+  color: #cfc8bc;
+  font-size: 0.875rem;
+  line-height: 1.55;
 }
 
-.tarjeta .boton,
-.acciones-tarjeta {
-  margin-top: 12px;
+.autor-video {
+  margin: -5px 0 8px;
+  color: #cfc8bc;
+  font-size: 0.8rem;
 }
 
-.tarjeta .boton {
-  min-height: 44px;
-  box-sizing: border-box;
+.perfiles-youtube {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  list-style: none;
 }
 
-.pantalla-consola .boton-principal {
-  background: var(--ambar);
-  color: #1a1105;
+.perfil-youtube {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 10px 10px;
+  border: 1px solid #ffb54730;
+  border-radius: 12px;
+  background: #0d0c0bd9;
+  color: inherit;
+  text-decoration: none;
 }
 
-.pantalla-consola .boton-principal:hover {
-  background: var(--ambar-claro);
-}
-
-.pantalla-consola .boton-secundario {
-  border-color: #ffb54759;
-}
-
-.pantalla-consola .boton-secundario:hover {
+.perfil-youtube:hover,
+.perfil-youtube:focus-visible {
   border-color: var(--ambar);
 }
 
-.acciones-tarjeta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+.salir-canal {
+  margin-inline-start: auto;
+  color: var(--ambar);
 }
 
-.acciones-tarjeta .boton {
-  margin-top: 0;
+.perfil-youtube img {
+  display: block;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: #25201b;
+  object-fit: cover;
 }
 
-.tarjeta .tecnologias li {
-  padding: 6px 12px;
-  border-color: #ffb54747;
-  color: #f1e4cf;
-  font-size: 0.86rem;
+.marco-video {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: #171411;
 }
 
-.tarjeta-aficion {
-  grid-column: 1 / -1;
+.marco-video iframe,
+.previa-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.previa-video {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.previa-video img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.reproducir-video {
+  z-index: 1;
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border: 1px solid #ffffff77;
+  border-radius: 50%;
+  background: #100e0de8;
+}
+
+.previa-video:hover .reproducir-video,
+.previa-video:focus-visible .reproducir-video {
+  background: var(--ambar);
+  color: #17110a;
+}
+
+.previa-video:focus-visible {
+  outline: 2px solid var(--ambar);
+  outline-offset: -3px;
 }
 
 .estado-carga {
