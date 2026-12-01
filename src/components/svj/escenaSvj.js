@@ -424,7 +424,7 @@ function medirPantallaModelo(raiz) {
   return { centro, R, U, N, ancho: z1 - z0, alto: u1 - u0 }
 }
 
-export function crearEscena({ lienzo, modelo = null, alFotograma, alTerminar, alFallo }) {
+export function crearEscena({ lienzo, modelo = null, medirPanel, alFotograma, alTerminar, alFallo }) {
   const renderer = new THREE.WebGLRenderer({ canvas: lienzo, alpha: false, antialias: true, powerPreference: 'high-performance' })
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.15
@@ -717,10 +717,13 @@ export function crearEscena({ lienzo, modelo = null, alFotograma, alTerminar, al
     ancho: 0.3,
     alto: 0.19,
   }
-  const esquinas3d = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) =>
-    pantallaCoche.centro.clone()
-      .addScaledVector(pantallaCoche.R, (x * pantallaCoche.ancho) / 2)
-      .addScaledVector(pantallaCoche.U, (y * pantallaCoche.alto) / 2))
+  // Zona de la pantalla que ocupa el panel: mismas proporciones que el panel
+  // HTML (encajada dentro de la pantalla), para que nunca se deforme.
+  const esquinas3d = [0, 1, 2, 3].map(() => new THREE.Vector3())
+  let anchoPanel3d = pantallaCoche.ancho
+  let altoPanel3d = pantallaCoche.alto
+  let objetivoFinal = pantallaCoche.centro.clone()
+  let posicionFinal = pantallaCoche.centro.clone()
 
   // ── Cámara ──────────────────────────────────────────────────────────────
   let ruta = []
@@ -737,13 +740,6 @@ export function crearEscena({ lienzo, modelo = null, alFotograma, alTerminar, al
     const enOrbita = (grados, radio, altura) => new THREE.Vector3(Math.cos(rad(grados)) * radio, altura, Math.sin(rad(grados)) * radio)
     const S = pantallaCoche.centro
     const frente = (d, du = 0) => S.clone().addScaledVector(pantallaCoche.N, d).addScaledVector(pantallaCoche.U, du)
-    const tangente = Math.tan(rad(FOV_FINAL / 2))
-    // La pantalla del coche es muy apaisada: en vertical se deja que se salga por
-    // los lados para que el zoom no se quede lejos.
-    const distanciaFinal = Math.max(
-      pantallaCoche.alto / 2 / tangente / 0.9,
-      pantallaCoche.ancho / 2 / (tangente * aspecto) / (aspecto < 1 ? 1.8 : 0.9),
-    )
     const claves = [{ t: INICIO, p: enOrbita(222, R * 1.16, 0.6), o: new THREE.Vector3(0, 0.52, 0), fov: fovExterior }]
     const pasos = 12
     for (let i = 0; i <= pasos; i++) {
@@ -764,8 +760,8 @@ export function crearEscena({ lienzo, modelo = null, alFotograma, alTerminar, al
       { t: 7.8, p: new THREE.Vector3(0.02, 0.95, -0.72), o: S.clone(), fov: 56 },
       // …y la cámara se coloca frente a ella y hace zoom hasta casi llenar el encuadre.
       { t: 8.5, p: frente(0.5, 0.03), o: S.clone(), fov: 50 },
-      { t: 9.6, p: frente(distanciaFinal), o: S.clone(), fov: FOV_FINAL },
-      { t: DURACION, p: frente(distanciaFinal * 0.97), o: S.clone(), fov: FOV_FINAL },
+      // Termina justo donde la pantalla proyectada coincide con el panel HTML.
+      { t: DURACION, p: posicionFinal.clone(), o: objetivoFinal.clone(), fov: FOV_FINAL },
     )
     // Tangentes por diferencias finitas: velocidad continua, reposo en los extremos.
     claves.forEach((k, i) => {
@@ -815,6 +811,34 @@ export function crearEscena({ lienzo, modelo = null, alFotograma, alTerminar, al
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.setSize(anchoVista, altoVista, false)
     camara.aspect = anchoVista / altoVista
+
+    const { centro, R, U, N, ancho, alto } = pantallaCoche
+    const marco = medirPanel?.()
+    const vista = lienzo.getBoundingClientRect()
+    if (marco?.width && marco?.height) {
+      const proporcion = marco.width / marco.height
+      if (proporcion > ancho / alto) {
+        anchoPanel3d = ancho
+        altoPanel3d = ancho / proporcion
+      } else {
+        altoPanel3d = alto
+        anchoPanel3d = alto * proporcion
+      }
+      // Distancia a la que el panel 3D mide en pantalla lo mismo que el HTML,
+      // y desplazamiento para que también coincidan sus centros.
+      const tangente = Math.tan(rad(FOV_FINAL / 2))
+      const distancia = (altoPanel3d / 2 / tangente) * (altoVista / marco.height)
+      const metrosPorPixel = (2 * distancia * tangente) / altoVista
+      const dx = (marco.left + marco.width / 2 - (vista.left + vista.width / 2)) * metrosPorPixel
+      const dy = (marco.top + marco.height / 2 - (vista.top + vista.height / 2)) * metrosPorPixel
+      objetivoFinal = centro.clone().addScaledVector(R, -dx).addScaledVector(U, dy)
+      posicionFinal = objetivoFinal.clone().addScaledVector(N, distancia)
+    }
+    ;[[-1, 1], [1, 1], [1, -1], [-1, -1]].forEach(([x, y], i) => {
+      esquinas3d[i].copy(centro)
+        .addScaledVector(R, (x * anchoPanel3d) / 2)
+        .addScaledVector(U, (y * altoPanel3d) / 2)
+    })
     construirRuta()
   }
 

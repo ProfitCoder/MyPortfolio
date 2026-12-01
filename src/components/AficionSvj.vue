@@ -132,7 +132,8 @@ function pintarFinal({ t, esquinas }) {
   const caja = raiz.value.getBoundingClientRect()
   const m = marco.value.getBoundingClientRect()
   const enVista = esquinas.map(([x, y]) => [x + caja.left - m.left, y + caja.top - m.top])
-  const entrada = suavizar(t, 9.45, 10)
+  // La cámara ya acaba alineada con el panel; esto solo absorbe el redondeo.
+  const entrada = suavizar(t, 9.9, 10)
   const cuadro = mezclarPuntos(enVista, rectangulo(m.width, m.height), entrada)
 
   // En PC la pantalla ya se ve limpia desde la ventanilla; en vertical el volante
@@ -183,6 +184,7 @@ async function prepararEscena() {
     escena = crearEscena({
       lienzo: lienzo.value,
       modelo,
+      medirPanel: () => marco.value.getBoundingClientRect(),
       alFotograma: pintarFinal,
       alTerminar: terminar,
       alFallo: usarFondoEstatico,
