@@ -64,11 +64,6 @@ async function reproducir(elemento, evento) {
 }
 const movimientoReducido = window.matchMedia('(prefers-reduced-motion: reduce)')
 
-// Foto del habitáculo (800 × 800) y esquinas de su pantalla central:
-// arriba-izquierda, arriba-derecha, abajo-derecha y abajo-izquierda.
-const FOTO = { ancho: 800, alto: 800, foco: [430, 382] }
-const PANTALLA_FOTO = [[394, 327], [498, 352], [428, 437], [360, 404]]
-
 // 'recorrido': la cámara viaja hacia la pantalla. 'final': interfaz lista para usar.
 const fase = ref(movimientoReducido.matches ? 'final' : 'recorrido')
 const escenaLista = ref(false)
@@ -76,8 +71,6 @@ const progreso = ref(null)
 
 const raiz = ref(null)
 const lienzo = ref(null)
-const capaFoto = ref(null)
-const foto = ref(null)
 const marco = ref(null)
 const panel = ref(null)
 const botonSaltar = ref(null)
@@ -85,7 +78,6 @@ const botonSaltar = ref(null)
 let escena = null
 let desmontado = false
 let observador = null
-let pantallaEnVista = null
 const cancelador = new AbortController()
 
 const suavizar = (x, a, b) => {
@@ -93,7 +85,7 @@ const suavizar = (x, a, b) => {
   return k * k * (3 - 2 * k)
 }
 
-// ── Homografías (cuadrilátero ↔ cuadrilátero) para pegar el HTML a la foto ──
+// ── Homografía rectángulo → cuadrilátero para pegar el HTML a la pantalla 3D ──
 function cuadradoACuadrilatero([[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) {
   const dx1 = x1 - x2
   const dx2 = x3 - x2
@@ -119,81 +111,45 @@ function multiplicar(a, b) {
   return r
 }
 
-function invertir([a, b, c, d, e, f, g, h, i]) {
-  const A = e * i - f * h
-  const B = -(d * i - f * g)
-  const C = d * h - e * g
-  const det = a * A + b * B + c * C || 1e-9
-  return [
-    A / det, -(b * i - c * h) / det, (b * f - c * e) / det,
-    B / det, (a * i - c * g) / det, -(a * f - c * d) / det,
-    C / det, -(a * h - b * g) / det, (a * e - b * d) / det,
-  ]
-}
-
 function css([a, b, c, d, e, f, g, h, i]) {
   return `matrix3d(${a},${d},0,${g},${b},${e},0,${h},0,0,1,0,${c},${f},0,${i})`
 }
 
 const rectangulo = (w, h) => [[0, 0], [w, 0], [w, h], [0, h]]
 const rectACuadrilatero = (w, h, q) => multiplicar(cuadradoACuadrilatero(q), [1 / w, 0, 0, 0, 1 / h, 0, 0, 0, 1])
-const cuadrilateroACuadrilatero = (origen, destino) =>
-  multiplicar(cuadradoACuadrilatero(destino), invertir(cuadradoACuadrilatero(origen)))
-
-// Coloca la foto «cover» con la pantalla lo más centrada posible y devuelve
-// las esquinas de esa pantalla en coordenadas de la vista.
-function colocarFoto() {
-  const caja = raiz.value.getBoundingClientRect()
-  const escala = Math.max(caja.width / FOTO.ancho, caja.height / FOTO.alto)
-  const w = FOTO.ancho * escala
-  const h = FOTO.alto * escala
-  const left = Math.min(0, Math.max(caja.width - w, caja.width / 2 - FOTO.foco[0] * escala))
-  const top = Math.min(0, Math.max(caja.height - h, caja.height / 2 - FOTO.foco[1] * escala))
-  Object.assign(foto.value.style, { width: `${w}px`, height: `${h}px`, left: `${left}px`, top: `${top}px` })
-  pantallaEnVista = PANTALLA_FOTO.map(([x, y]) => [left + x * escala, top + y * escala])
-}
-
 const mezclarPuntos = (a, b, k) => a.map(([x, y], i) => [x + (b[i][0] - x) * k, y + (b[i][1] - y) * k])
 
-function escalarPuntos(puntos, k) {
-  const cx = puntos.reduce((s, p) => s + p[0], 0) / 4
-  const cy = puntos.reduce((s, p) => s + p[1], 0) / 4
-  return puntos.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k])
-}
-
-// Final del recorrido: la escena 3D se funde con la foto, el portfolio se
-// enciende dentro de su pantalla y la cámara «entra» en ella.
-function pintarFinal({ t }) {
-  if (fase.value === 'final' || !pantallaEnVista) return
+// Desde la ventanilla, el portfolio aparece encendido en la pantalla central
+// del coche (pegado a sus esquinas proyectadas) y la cámara hace zoom hasta
+// que el panel ocupa su sitio definitivo.
+function pintarFinal({ t, esquinas }) {
+  const elemento = panel.value
+  if (fase.value === 'final' || !elemento) return
+  if (!esquinas) {
+    elemento.style.visibility = 'hidden'
+    return
+  }
   const caja = raiz.value.getBoundingClientRect()
   const m = marco.value.getBoundingClientRect()
-  const destino = rectangulo(m.width, m.height).map(([x, y]) => [x + m.left - caja.left, y + m.top - caja.top])
+  const enVista = esquinas.map(([x, y]) => [x + caja.left - m.left, y + caja.top - m.top])
+  const entrada = suavizar(t, 9.45, 10)
+  const cuadro = mezclarPuntos(enVista, rectangulo(m.width, m.height), entrada)
 
-  lienzo.value.style.filter = `blur(${(8 * suavizar(t, 8.3, 9)).toFixed(2)}px)`
-  const opacidadFoto = suavizar(t, 8.35, 8.95) * (1 - suavizar(t, 9.7, 10))
-  const entrada = suavizar(t, 9.25, 10)
-  const cuadro = t < 9.25
-    ? escalarPuntos(pantallaEnVista, 1.12 - 0.12 * suavizar(t, 8.35, 9.05))
-    : mezclarPuntos(pantallaEnVista, destino, entrada * entrada * (3 - 2 * entrada))
-
-  const capa = capaFoto.value
-  capa.style.opacity = opacidadFoto
-  capa.style.transform = css(cuadrilateroACuadrilatero(pantallaEnVista, cuadro))
-
-  const local = cuadro.map(([x, y]) => [x - (m.left - caja.left), y - (m.top - caja.top)])
-  const elemento = panel.value
-  const opacidadPanel = suavizar(t, 9.0, 9.4)
-  elemento.style.visibility = opacidadPanel > 0 ? 'visible' : 'hidden'
-  elemento.style.opacity = opacidadPanel
-  elemento.style.transform = css(rectACuadrilatero(m.width, m.height, local))
+  // En PC la pantalla ya se ve limpia desde la ventanilla; en vertical el volante
+  // la tapa un momento, así que se enciende cuando la cámara ya está dentro.
+  const inicio = caja.width >= caja.height ? 7.15 : 8.05
+  const opacidad = suavizar(t, inicio, inicio + 0.6)
+  elemento.style.visibility = opacidad > 0 ? 'visible' : 'hidden'
+  elemento.style.opacity = opacidad
+  elemento.style.transform = css(rectACuadrilatero(m.width, m.height, cuadro))
 }
 
 async function terminar() {
   if (fase.value === 'final') return
   fase.value = 'final'
   escena?.irAlFinal()
-  for (const elemento of [panel.value, capaFoto.value]) {
-    if (!elemento) continue
+  const elemento = panel.value
+  if (elemento) {
     elemento.style.visibility = ''
     elemento.style.opacity = ''
     elemento.style.transform = ''
@@ -247,7 +203,6 @@ function alCambiarMovimiento(evento) {
 
 function alRedimensionar() {
   if (fase.value === 'final') return
-  colocarFoto()
   escena?.redimensionar()
 }
 
@@ -261,7 +216,6 @@ watch(() => props.activa, async (activa) => {
 onMounted(() => {
   movimientoReducido.addEventListener('change', alCambiarMovimiento)
   if (fase.value === 'final') return
-  colocarFoto()
   observador = new ResizeObserver(alRedimensionar)
   observador.observe(raiz.value)
   prepararEscena()
@@ -286,22 +240,8 @@ onBeforeUnmount(() => {
     :class="{ 'en-recorrido': fase === 'recorrido', 'con-escena': escenaLista }"
     aria-labelledby="titulo-aficion"
   >
-    <svg class="filtro-cabina" width="0" height="0" aria-hidden="true">
-      <filter id="cabina-detalles-blancos" color-interpolation-filters="sRGB">
-        <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  6 -7 -0.5 0 -0.22" result="mascaraRoja" />
-        <feColorMatrix in="SourceGraphic" type="matrix" values="0.68 0 0 0 0.32  0.68 0 0 0 0.32  0.68 0 0 0 0.32  0 0 0 1 0" result="detalleBlanco" />
-        <feComposite in="detalleBlanco" in2="mascaraRoja" operator="in" result="acabado" />
-        <feMerge>
-          <feMergeNode in="SourceGraphic" />
-          <feMergeNode in="acabado" />
-        </feMerge>
-      </filter>
-    </svg>
-    <div class="fondo-estatico" aria-hidden="true" :style="{ backgroundImage: `url(${base}svj-interior.webp)` }"></div>
+    <div class="fondo-estatico" aria-hidden="true" :style="{ backgroundImage: `url(${base}svj-portada-panoramica.png)` }"></div>
     <canvas ref="lienzo" class="lienzo" aria-hidden="true"></canvas>
-    <div ref="capaFoto" class="capa-foto" aria-hidden="true">
-      <img ref="foto" :src="base + 'svj-interior.webp'" alt="" decoding="async">
-    </div>
 
     <div ref="marco" class="marco-consola">
       <article
@@ -398,18 +338,8 @@ onBeforeUnmount(() => {
   transform: none;
 }
 
-.filtro-cabina {
-  position: absolute;
-  pointer-events: none;
-}
-
-.capa-foto img {
-  filter: url(#cabina-detalles-blancos);
-}
-
 .fondo-estatico,
-.lienzo,
-.capa-foto {
+.lienzo {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -417,44 +347,29 @@ onBeforeUnmount(() => {
 }
 
 .fondo-estatico {
-  background: #050505 42% 45% / cover no-repeat;
-  filter: url(#cabina-detalles-blancos) blur(10px) brightness(0.32) saturate(0.85);
+  background: #050505 center 68% / cover no-repeat;
+  filter: blur(10px) brightness(0.32) saturate(0.85);
   scale: 1.08;
 }
 
 .lienzo {
   display: block;
   opacity: 0;
-  transition: opacity 420ms ease;
+  transition: opacity 420ms ease, filter 420ms ease;
 }
 
 .con-escena .lienzo {
   opacity: 1;
 }
 
-/* Durante el recorrido manda el lienzo; al terminar, la foto difuminada hace de fondo. */
-.en-recorrido.con-escena .fondo-estatico {
+/* Con escena 3D, el habitáculo hace de fondo; sin ella, la foto difuminada. */
+.con-escena .fondo-estatico {
   visibility: hidden;
 }
 
-.aficion-svj:not(.en-recorrido) .lienzo {
-  opacity: 0;
-}
-
-.capa-foto {
-  overflow: visible;
-  opacity: 0;
-  transform-origin: 0 0;
-  pointer-events: none;
-}
-
-.en-recorrido .capa-foto {
-  will-change: transform, opacity;
-}
-
-.capa-foto img {
-  position: absolute;
-  max-width: none;
+.aficion-svj.con-escena:not(.en-recorrido) .lienzo {
+  opacity: 0.45;
+  filter: blur(4px);
 }
 
 .marco-consola {

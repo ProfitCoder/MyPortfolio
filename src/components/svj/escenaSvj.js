@@ -41,8 +41,8 @@ const INICIO = 0.64
 const MORADO_CARROCERIA = 0x7929bd
 const PLATA_LLANTAS = 0xc5cbd4
 const RAFAGAS_ESCAPE = [0.94, 1.52, 2.06, 5.38]
-// A partir de aquí la foto del habitáculo tapa por completo la escena 3D.
-export const FIN_3D = 9.05
+// Ángulo de visión del plano final, frente a la pantalla central.
+const FOV_FINAL = 45
 
 const rad = THREE.MathUtils.degToRad
 const mezclar = THREE.MathUtils.lerp
@@ -367,6 +367,63 @@ function prepararModelo(raiz, envMap) {
   return raiz
 }
 
+// Localiza la pantalla central del GLB (material «Display», cerca del eje del
+// coche) y ajusta un rectángulo a sus vértices: centro, ejes y tamaño.
+function medirPantallaModelo(raiz) {
+  raiz.updateMatrixWorld(true)
+  const puntos = []
+  const v = new THREE.Vector3()
+  raiz.traverse((o) => {
+    if (!o.isMesh) return
+    const materiales = Array.isArray(o.material) ? o.material : [o.material]
+    if (!materiales.some((m) => /display/i.test(m.name)) && !/display/i.test(o.name)) return
+    const pos = o.geometry.attributes.position
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld)
+      // El material incluye también el cuadro de instrumentos: solo la parte central.
+      if (Math.abs(v.z) < 0.16) puntos.push(v.clone())
+    }
+  })
+  if (puntos.length < 4) return null
+
+  const media = puntos.reduce((s, p) => s.add(p), new THREE.Vector3()).divideScalar(puntos.length)
+  let sxx = 0
+  let sxy = 0
+  let syy = 0
+  for (const p of puntos) {
+    const dx = p.x - media.x
+    const dy = p.y - media.y
+    sxx += dx * dx
+    sxy += dx * dy
+    syy += dy * dy
+  }
+  const angulo = 0.5 * Math.atan2(2 * sxy, sxx - syy)
+  const U = new THREE.Vector3(Math.cos(angulo), Math.sin(angulo), 0)
+  if (U.y < 0) U.negate()
+  const N = new THREE.Vector3(-U.y, U.x, 0)
+  if (N.x > 0) N.negate()
+  const R = new THREE.Vector3().crossVectors(N.clone().negate(), U)
+
+  let u0 = Infinity
+  let u1 = -Infinity
+  let z0 = Infinity
+  let z1 = -Infinity
+  let n1 = -Infinity
+  for (const p of puntos) {
+    const d = p.clone().sub(media)
+    u0 = Math.min(u0, d.dot(U))
+    u1 = Math.max(u1, d.dot(U))
+    z0 = Math.min(z0, p.z)
+    z1 = Math.max(z1, p.z)
+    n1 = Math.max(n1, d.dot(N))
+  }
+  const centro = media.clone()
+    .addScaledVector(U, (u0 + u1) / 2)
+    .setZ((z0 + z1) / 2)
+    .addScaledVector(N, n1 + 0.002)
+  return { centro, R, U, N, ancho: z1 - z0, alto: u1 - u0 }
+}
+
 export function crearEscena({ lienzo, modelo = null, alFotograma, alTerminar, alFallo }) {
   const renderer = new THREE.WebGLRenderer({ canvas: lienzo, alpha: false, antialias: true, powerPreference: 'high-performance' })
   renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -651,8 +708,21 @@ export function crearEscena({ lienzo, modelo = null, alFotograma, alTerminar, al
   luzEscape.position.set(boca.x - 0.2, boca.y, 0)
   escena.add(luzEscape)
 
+  // Pantalla central donde se enciende el portfolio (la del GLB o la procedural).
+  const pantallaCoche = (modelo && medirPantallaModelo(modelo)) ?? {
+    centro: CENTRO_PANTALLA.clone().addScaledVector(EJE_N, 0.002),
+    R: EJE_R.clone(),
+    U: EJE_U.clone(),
+    N: EJE_N.clone(),
+    ancho: 0.3,
+    alto: 0.19,
+  }
+  const esquinas3d = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) =>
+    pantallaCoche.centro.clone()
+      .addScaledVector(pantallaCoche.R, (x * pantallaCoche.ancho) / 2)
+      .addScaledVector(pantallaCoche.U, (y * pantallaCoche.alto) / 2))
+
   // ── Cámara ──────────────────────────────────────────────────────────────
-  // FIN_3D: la escena 3D se funde con la foto del habitáculo entre 8,3 y 9 s.
   let ruta = []
   let anchoVista = 1
   let altoVista = 1
@@ -665,6 +735,15 @@ export function crearEscena({ lienzo, modelo = null, alFotograma, alTerminar, al
     const minimo = aspecto > 1.3 ? 5.6 : 6.4
     const R = Math.min(aspecto < 1 ? 8 : 10.5, Math.max(minimo, 2.9 / (Math.tan(rad(fovExterior / 2)) * aspecto)))
     const enOrbita = (grados, radio, altura) => new THREE.Vector3(Math.cos(rad(grados)) * radio, altura, Math.sin(rad(grados)) * radio)
+    const S = pantallaCoche.centro
+    const frente = (d, du = 0) => S.clone().addScaledVector(pantallaCoche.N, d).addScaledVector(pantallaCoche.U, du)
+    const tangente = Math.tan(rad(FOV_FINAL / 2))
+    // La pantalla del coche es muy apaisada: en vertical se deja que se salga por
+    // los lados para que el zoom no se quede lejos.
+    const distanciaFinal = Math.max(
+      pantallaCoche.alto / 2 / tangente / 0.9,
+      pantallaCoche.ancho / 2 / (tangente * aspecto) / (aspecto < 1 ? 1.8 : 0.9),
+    )
     const claves = [{ t: INICIO, p: enOrbita(222, R * 1.16, 0.6), o: new THREE.Vector3(0, 0.52, 0), fov: fovExterior }]
     const pasos = 12
     for (let i = 0; i <= pasos; i++) {
@@ -680,11 +759,13 @@ export function crearEscena({ lienzo, modelo = null, alFotograma, alTerminar, al
     }
     claves.push(
       { t: 6.4, p: new THREE.Vector3(0.36, 1.02, -2.4), o: new THREE.Vector3(0.36, 0.86, 0), fov: mezclar(fovExterior, 58, 0.6) },
-      { t: 7.0, p: new THREE.Vector3(0.15, 0.96, -1.15), o: new THREE.Vector3(0.45, 0.74, 0), fov: 58 },
-      { t: 7.6, p: new THREE.Vector3(0.05, 0.95, -0.8), o: new THREE.Vector3(0.5, 0.68, 0.0), fov: 62 },
-      // Mismo punto de vista que la foto: desde la puerta, volante a la izquierda y consola a la derecha.
-      { t: 8.4, p: new THREE.Vector3(-0.14, 0.99, -0.74), o: new THREE.Vector3(0.52, 0.58, 0.12), fov: 62 },
-      { t: 9.0, p: new THREE.Vector3(-0.08, 0.97, -0.64), o: new THREE.Vector3(0.52, 0.58, 0.12), fov: 60 },
+      // Desde la ventanilla ya se ve la pantalla central encendida con el portfolio…
+      { t: 7.0, p: new THREE.Vector3(0.15, 0.96, -1.15), o: S.clone(), fov: 58 },
+      { t: 7.8, p: new THREE.Vector3(0.02, 0.95, -0.72), o: S.clone(), fov: 56 },
+      // …y la cámara se coloca frente a ella y hace zoom hasta casi llenar el encuadre.
+      { t: 8.5, p: frente(0.5, 0.03), o: S.clone(), fov: 50 },
+      { t: 9.6, p: frente(distanciaFinal), o: S.clone(), fov: FOV_FINAL },
+      { t: DURACION, p: frente(distanciaFinal * 0.97), o: S.clone(), fov: FOV_FINAL },
     )
     // Tangentes por diferencias finitas: velocidad continua, reposo en los extremos.
     claves.forEach((k, i) => {
@@ -742,13 +823,11 @@ export function crearEscena({ lienzo, modelo = null, alFotograma, alTerminar, al
   let ultimo = 0
   let reproduciendo = false
   let destruida = false
+  const proyectada = new THREE.Vector3()
 
   function pintar() {
     const instanteRafaga = RAFAGAS_ESCAPE.findLast((instante) => instante <= t)
     const edad = t - (instanteRafaga ?? -1)
-    alFotograma?.({ t })
-    // Tapada por la foto, la escena deja de dibujarse.
-    if (t > FIN_3D) return
     posar(t)
     const fuerza = suave(edad, 0, 0.035) * (1 - suave(edad, 0.08, 0.24))
     luzEscape.intensity = fuerza * 3
@@ -766,6 +845,15 @@ export function crearEscena({ lienzo, modelo = null, alFotograma, alTerminar, al
       s.scale.set(ancho * 1.35, ancho, 1)
     })
     renderer.render(escena, camara)
+
+    // Esquinas de la pantalla central en píxeles, para pegar encima el panel HTML.
+    let visibles = true
+    const esquinas = esquinas3d.map((punto) => {
+      proyectada.copy(punto).project(camara)
+      if (proyectada.z > 1 || proyectada.z < -1) visibles = false
+      return [(proyectada.x * 0.5 + 0.5) * anchoVista, (1 - (proyectada.y * 0.5 + 0.5)) * altoVista]
+    })
+    alFotograma?.({ t, esquinas: visibles ? esquinas : null })
   }
 
   function detener() {
