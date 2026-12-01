@@ -38,6 +38,9 @@ export async function cargarModelo(url, { alProgreso, senal } = {}) {
 export const DURACION = 10
 // El zoom del triángulo ocupa los primeros 0,64 s; la escena empieza ahí.
 const INICIO = 0.64
+const MORADO_CARROCERIA = 0x7929bd
+const PLATA_LLANTAS = 0xc5cbd4
+const RAFAGAS_ESCAPE = [0.94, 1.52, 2.06, 5.38]
 // A partir de aquí la foto del habitáculo tapa por completo la escena 3D.
 export const FIN_3D = 9.05
 
@@ -326,6 +329,23 @@ function prepararModelo(raiz, envMap) {
     for (const m of materiales) {
       const nombre = `${m.name} ${o.name}`.toLowerCase()
       m.envMap ??= envMap
+      if (/^(Hubcap|Wheel_Screw)$/i.test(m.name)) {
+        m.color.setHex(PLATA_LLANTAS)
+        m.metalness = 0.85
+        m.roughness = 0.28
+      }
+      if (/^(Interior|Logo_on_Seats|Sticker)$/i.test(m.name) && m.map) {
+        m.onBeforeCompile = (shader) => {
+          shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+            #include <map_fragment>
+            vec3 colorCabina = diffuseColor.rgb;
+            float excesoRojo = colorCabina.r - max(colorCabina.g, colorCabina.b) * 1.45;
+            float detalleRojo = smoothstep(0.04, 0.20, excesoRojo);
+            float blancoCabina = clamp(0.38 + colorCabina.r * 0.65, 0.0, 0.93);
+            diffuseColor.rgb = mix(colorCabina, vec3(blancoCabina), detalleRojo);
+          `)
+        }
+      }
       // La transmisión real obliga a un pase de render extra: basta con transparencia.
       if ('transmission' in m) m.transmission = 0
       if (/glass|window|cristal|vidrio|windshield/.test(nombre) || (m.transparent && m.opacity < 0.9)) {
@@ -337,6 +357,7 @@ function prepararModelo(raiz, envMap) {
         const lateral = c.z < -mitad * 0.55 && c.y > 0.7 && c.y < 1.15 && Math.abs(c.x) < 1.1
         if (lateral || /door.?window/.test(o.name.toLowerCase()) || /door.?window/.test((o.parent?.name ?? '').toLowerCase())) o.visible = false
       }
+      if (/^(body|body_\d+|carpaint|paint)$/i.test(m.name)) m.color?.setHex(MORADO_CARROCERIA)
       if (/paint|body|carpaint|carroc|exterior/.test(nombre) && 'clearcoat' in m) {
         m.clearcoat = 1
         m.clearcoatRoughness = 0.04
@@ -395,17 +416,17 @@ export function crearEscena({ lienzo, modelo = null, alFotograma, alTerminar, al
   // Materiales
   const doble = THREE.DoubleSide
   const pintura = new THREE.MeshPhysicalMaterial({
-    color: 0x22306e, metalness: 0.65, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.2, side: doble,
+    color: MORADO_CARROCERIA, metalness: 0.65, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.2, side: doble,
   })
   const negro = new THREE.MeshStandardMaterial({ color: 0x09090c, metalness: 0.45, roughness: 0.42, side: doble })
   const mate = new THREE.MeshBasicMaterial({ color: 0x020203, side: doble })
   const goma = new THREE.MeshStandardMaterial({ color: 0x060607, roughness: 0.92 })
-  const llanta = new THREE.MeshStandardMaterial({ color: 0x8d8a99, metalness: 0.9, roughness: 0.32 })
+  const llanta = new THREE.MeshStandardMaterial({ color: PLATA_LLANTAS, metalness: 0.9, roughness: 0.32 })
   const interior = new THREE.MeshStandardMaterial({ color: 0x1c1b24, roughness: 0.82, metalness: 0.05, side: doble })
   const interiorClaro = new THREE.MeshStandardMaterial({ color: 0x2a2836, roughness: 0.7, metalness: 0.1 })
   const acento = new THREE.MeshBasicMaterial({ color: 0xb4aaff })
   const rojo = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 0.1, 0.06), toneMapped: false })
-  const rojoBoton = new THREE.MeshStandardMaterial({ color: 0xc8202a, roughness: 0.4, emissive: 0x4a0508 })
+  const blancoBoton = new THREE.MeshStandardMaterial({ color: 0xf1f1f1, roughness: 0.4 })
   const faro = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.6, 2), toneMapped: false })
   const cristal = new THREE.MeshStandardMaterial({
     color: 0x0a0c16, metalness: 0.9, roughness: 0.06, transparent: true, opacity: 0.5, depthWrite: false, side: doble,
@@ -580,7 +601,7 @@ export function crearEscena({ lienzo, modelo = null, alFotograma, alTerminar, al
   pantalla.position.set(0, PANTALLA_U, PANTALLA_N)
   pantalla.scale.set(0.3, 0.19, 1)
   bisel.scale.set(0.33, 0.22, 1)
-  caja(0.04, 0.036, 0.022, 0, -0.13, 0.024, rojoBoton, consola)
+  caja(0.04, 0.036, 0.022, 0, -0.13, 0.024, blancoBoton, consola)
   for (let i = -2; i <= 2; i++) caja(0.022, 0.03, 0.014, i * 0.05, -0.19, 0.02, llanta, consola)
 
   // Suelo de resina pulida
@@ -613,22 +634,22 @@ export function crearEscena({ lienzo, modelo = null, alFotograma, alTerminar, al
     halosCoche.push(destello(0xff2a1a, 0.7, -2.52, 0.73, 0.66 * l, 0.35))
     halosCoche.push(destello(0xdfe8ff, 0.6, 2.2, 0.5, 0.72 * l, 0.3))
   }
-  const llamas = [-1, 1].map((l) => [
-    destello(0x5c9dff, 1, -2.85, 0.6, 0.115 * l, 0),
-    destello(0xff7fd0, 1, -3.15, 0.62, 0.115 * l, 0),
-  ]).flat()
-
-  // Modelo GLB real: sustituye al coche procedural (que queda como reserva).
-  let alturaEscapes = 0.6
   if (modelo) {
     coche.visible = false
     halosCoche.forEach((s) => (s.visible = false))
     escena.add(prepararModelo(modelo, entorno.texture))
-    const caja = new THREE.Box3().setFromObject(modelo)
-    alturaEscapes = caja.min.y + (caja.max.y - caja.min.y) * 0.5
-    llamas.forEach((s, i) => (s.position.x = caja.min.x - (i % 2 ? 0.7 : 0.38)))
-    llamas.forEach((s) => (s.position.y = alturaEscapes))
   }
+
+  // Bocas del escape medidas sobre el GLB, tras orientarlo y centrarlo.
+  const boca = modelo ? { x: -2.35, y: 0.62, z: 0.287 } : { x: -2.57, y: 0.6, z: 0.115 }
+  const llamas = [-1, 1].flatMap((lado) => [
+    destello(0xaac8ff, 0.2, boca.x, boca.y, boca.z * lado, 0),
+    destello(0x8860ff, 0.3, boca.x, boca.y, boca.z * lado, 0),
+    destello(0xff922d, 0.3, boca.x, boca.y, boca.z * lado, 0),
+  ])
+  const luzEscape = new THREE.PointLight(0xff9352, 0, 2.3, 2)
+  luzEscape.position.set(boca.x - 0.2, boca.y, 0)
+  escena.add(luzEscape)
 
   // ── Cámara ──────────────────────────────────────────────────────────────
   // FIN_3D: la escena 3D se funde con la foto del habitáculo entre 8,3 y 9 s.
@@ -723,15 +744,26 @@ export function crearEscena({ lienzo, modelo = null, alFotograma, alTerminar, al
   let destruida = false
 
   function pintar() {
+    const instanteRafaga = RAFAGAS_ESCAPE.findLast((instante) => instante <= t)
+    const edad = t - (instanteRafaga ?? -1)
     alFotograma?.({ t })
     // Tapada por la foto, la escena deja de dibujarse.
     if (t > FIN_3D) return
     posar(t)
-    const fuerza = 1 - suave(t, INICIO, 2.1)
+    const fuerza = suave(edad, 0, 0.035) * (1 - suave(edad, 0.08, 0.24))
+    luzEscape.intensity = fuerza * 3
     llamas.forEach((s, i) => {
-      const pulso = 0.75 + 0.25 * Math.sin(t * 46 + i * 1.7)
-      s.material.opacity = fuerza * pulso * (i % 2 ? 0.3 : 0.5)
-      s.scale.setScalar((i % 2 ? 0.95 : 0.7) * (0.5 + fuerza) * pulso)
+      s.visible = fuerza > 0
+      if (!s.visible) return
+
+      const capa = i % 3
+      const pulso = 0.86 + 0.14 * Math.sin(t * 71 + i * 2.1)
+      const avance = edad * (0.7 + capa * 1.4)
+      s.position.x = boca.x - 0.04 - capa * 0.095 - avance
+      s.position.y = boca.y + capa * edad * 0.12
+      s.material.opacity = fuerza * pulso * (1 - capa * 0.22)
+      const ancho = (0.11 + capa * 0.065 + avance * 0.34) * pulso
+      s.scale.set(ancho * 1.35, ancho, 1)
     })
     renderer.render(escena, camara)
   }
