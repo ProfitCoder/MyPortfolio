@@ -85,23 +85,23 @@ onUnmounted(() => {
 <template>
   <main class="portfolio" :inert="reproduciendoEntrada || (!apartado && !sectoresListos)">
     <Transition name="viaje-zona" mode="out-in" @before-leave="prepararSalida" @after-enter="enfocarVista">
-      <nav v-if="!apartado" key="portada" class="mapa-portfolio" aria-label="Explora el portfolio">
+      <nav v-if="!apartado" key="portada" class="mapa-portfolio" aria-label="Explore the portfolio">
         <a class="zona zona-perfil" href="#perfil">
           <span class="zona-texto">
-            <strong>Perfil</strong>
-            <span>GitHub y habilidades <span aria-hidden="true">↗</span></span>
+            <strong>Profile</strong>
+            <span>GitHub and skills <span aria-hidden="true">↗</span></span>
           </span>
         </a>
         <a class="zona zona-proyectos" href="#proyectos">
           <span class="zona-texto">
-            <strong>Proyectos</strong>
-            <span>Lo que estoy construyendo <span aria-hidden="true">↗</span></span>
+            <strong>Projects</strong>
+            <span>What I'm building <span aria-hidden="true">↗</span></span>
           </span>
         </a>
         <a class="zona zona-aficion" href="#aficion">
           <span class="zona-texto">
             <strong>Hobbies</strong>
-            <span>El mundo del motor <span aria-hidden="true">↗</span></span>
+            <span>The world of cars <span aria-hidden="true">↗</span></span>
           </span>
         </a>
       </nav>
@@ -111,55 +111,55 @@ onUnmounted(() => {
           <h1>
             <span class="titulo-portfolio">My Portfolio</span>
           </h1>
-          <nav aria-label="Secciones del portfolio">
-            <a href="#perfil">Perfil</a>
-            <a href="#proyectos">Proyectos</a>
+          <nav aria-label="Portfolio sections">
+            <a href="#perfil">Profile</a>
+            <a href="#proyectos">Projects</a>
             <a href="#aficion">Hobbies</a>
           </nav>
         </header>
-        <a class="volver-portada" href="#"><span aria-hidden="true">←</span> Volver a la portada</a>
+        <a class="volver-portada" href="#"><span aria-hidden="true">←</span> Back to home</a>
 
 
         <section v-if="apartado === 'perfil'" id="perfil" class="perfil perfil-completo" aria-labelledby="titulo-perfil">
           <div class="presentacion perfil-identidad">
-            <p class="etiqueta">Desarrollo de aplicaciones web · Granada</p>
+            <p class="etiqueta">Web application development · Granada</p>
             <h2 tabindex="-1" id="titulo-perfil">Pablo Manuel Fernández Velázquez<span>.</span></h2>
-            <p class="descripcion">Estoy cursando Desarrollo de Aplicaciones Web en modalidad bilingüe. Me interesan la informática, la economía y la creación de aplicaciones web. Me gusta planificar bien el trabajo, aprender nuevas herramientas y colaborar con otras personas.</p>
+            <p class="descripcion">I'm studying Web Application Development in a bilingual programme. I'm interested in computing, economics and building web applications. I like planning my work carefully, learning new tools and collaborating with other people.</p>
             <div class="acciones">
               <a class="boton boton-principal" href="https://github.com/ProfitCoder">GitHub <span aria-hidden="true">↗</span></a>
               <a class="boton boton-secundario" href="https://www.linkedin.com/in/pablo-manuel-fern%C3%A1ndez-velazquez-715169385/">LinkedIn <span aria-hidden="true">↗</span></a>
-              <a class="boton boton-secundario" href="#proyectos">Ver proyectos <span aria-hidden="true">→</span></a>
+              <a class="boton boton-secundario" href="#proyectos">View projects <span aria-hidden="true">→</span></a>
             </div>
           </div>
 
           <article class="panel ficha-perfil ficha-curriculo">
-            <h3>Currículum</h3>
-            <p class="descripcion">Descarga mi CV en español o en inglés.</p>
+            <h3>Résumé</h3>
+            <p class="descripcion">Download my CV in English or Spanish.</p>
             <div class="acciones">
-              <a class="boton boton-principal" :href="base + 'cv/pablo-fernandez-cv-es.pdf'" download="Pablo-Fernandez-CV-ES.pdf">Descargar CV en español <span aria-hidden="true">↓</span></a>
-              <a class="boton boton-secundario" :href="base + 'cv/pablo-fernandez-cv-en.pdf'" download="Pablo-Fernandez-CV-EN.pdf">Descargar CV en inglés <span aria-hidden="true">↓</span></a>
+              <a class="boton boton-principal" :href="base + 'cv/pablo-fernandez-cv-en.pdf'" download="Pablo-Fernandez-CV-EN.pdf">Download CV in English <span aria-hidden="true">↓</span></a>
+              <a class="boton boton-secundario" :href="base + 'cv/pablo-fernandez-cv-es.pdf'" download="Pablo-Fernandez-CV-ES.pdf">Download CV in Spanish <span aria-hidden="true">↓</span></a>
             </div>
           </article>
 
           <article class="panel ficha-perfil">
-            <h3>Experiencia profesional</h3>
-            <p class="etiqueta">2025 – actualidad</p>
-            <h4>Auxiliar administrativo · Grupo Compulsa S.L.</h4>
-            <p class="descripcion">Atiendo consultas por teléfono, apoyo las tareas de contabilidad y trabajo con bases de datos. También realizo tareas de mantenimiento y limpieza de equipos informáticos.</p>
+            <h3>Work experience</h3>
+            <p class="etiqueta">2025 – present</p>
+            <h4>Administrative assistant · Grupo Compulsa S.L.</h4>
+            <p class="descripcion">I handle phone enquiries, support accounting tasks and work with databases. I also carry out maintenance and cleaning of computer equipment.</p>
           </article>
 
           <article class="panel ficha-perfil">
-            <h3>Formación</h3>
+            <h3>Education</h3>
             <ul class="lista-perfil">
-              <li><strong>Desarrollo de Aplicaciones Web bilingüe</strong> · 2025–2027</li>
-              <li><strong>Bachillerato de Ciencias y Tecnología</strong> · IES Aricel, 2023–2025</li>
-              <li><strong>Inteligencia artificial aplicada a Microsoft 365</strong> · Curso de 10 horas financiado por Compulsa Asesores S.L.</li>
+              <li><strong>Web Application Development (bilingual)</strong> · 2025–2027</li>
+              <li><strong>Bachillerato in Science and Technology</strong> · IES Aricel, 2023–2025</li>
+              <li><strong>Artificial intelligence applied to Microsoft 365</strong> · 10-hour course funded by Compulsa Asesores S.L.</li>
             </ul>
           </article>
 
           <article class="panel ficha-perfil">
-            <h3>Habilidades técnicas</h3>
-            <ul class="tecnologias" aria-label="Tecnologías">
+            <h3>Technical skills</h3>
+            <ul class="tecnologias" aria-label="Technologies">
               <li>HTML</li><li>CSS</li><li>JavaScript</li><li>Java</li><li>PHP</li>
               <li>Vue 3</li><li>React</li><li>Node.js</li><li>Vite</li>
               <li>MySQL</li><li>NoSQL</li><li>Firebase</li><li>API REST</li>
@@ -168,28 +168,28 @@ onUnmounted(() => {
           </article>
 
           <article class="panel ficha-perfil">
-            <h3>Idiomas y competencias</h3>
+            <h3>Languages and soft skills</h3>
             <ul class="lista-perfil">
-              <li><strong>Inglés B2</strong> · Certificado por Cambridge en 2025</li>
-              <li><strong>Francés básico</strong> · Formación de ESO</li>
-              <li>Trabajo en equipo, comunicación, organización y gestión del tiempo, responsabilidad, puntualidad e iniciativa.</li>
+              <li><strong>English B2</strong> · Cambridge certificate, 2025</li>
+              <li><strong>Basic French</strong> · Learned in secondary school (ESO)</li>
+              <li>Teamwork, communication, organisation and time management, responsibility, punctuality and initiative.</li>
             </ul>
           </article>
         </section>
 
         <section v-if="apartado === 'proyectos'" id="proyectos" class="seccion" aria-labelledby="titulo-proyectos">
-          <h2 tabindex="-1" id="titulo-proyectos">Proyectos</h2>
+          <h2 tabindex="-1" id="titulo-proyectos">Projects</h2>
           <article class="panel proyecto">
             <div class="proyecto-imagen" aria-hidden="true"></div>
             <div class="proyecto-detalle">
-              <ul class="tecnologias" aria-label="Tecnologías del proyecto">
+              <ul class="tecnologias" aria-label="Project technologies">
                 <li>Vue 3</li>
                 <li>CSS</li>
                 <li>Vite</li>
               </ul>
               <h3>My Portfolio</h3>
-              <p class="descripcion">Portfolio personal con una entrada lunar animada y una interfaz adaptable a móvil.</p>
-              <a class="enlace" href="https://github.com/ProfitCoder/MyPortfolio">Ver repositorio <span aria-hidden="true">↗</span></a>
+              <p class="descripcion">Personal portfolio with an animated moon intro and a mobile-friendly interface.</p>
+              <a class="enlace" href="https://github.com/ProfitCoder/MyPortfolio">View repository <span aria-hidden="true">↗</span></a>
             </div>
           </article>
         </section>
@@ -197,7 +197,7 @@ onUnmounted(() => {
     </Transition>
   </main>
   <p v-if="!reproduciendoEntrada && !apartado && !sectoresListos" class="cargando-sectores" role="status">
-    Cargando las tres zonas…
+    Loading the three sections…
   </p>
 
   <div class="fondo-espacial" aria-hidden="true">
@@ -213,6 +213,6 @@ onUnmounted(() => {
       <div class="luna"></div>
       <div class="interior-crater"></div>
     </div>
-    <button class="saltar-entrada" type="button" @click="terminarEntrada">Saltar animación</button>
+    <button class="saltar-entrada" type="button" @click="terminarEntrada">Skip animation</button>
   </template>
 </template>

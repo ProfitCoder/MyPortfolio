@@ -12,27 +12,27 @@ const base = import.meta.env.BASE_URL
 const destacados = [
   {
     id: 'L6bHkovm8cY',
-    titulo: 'Lamborghini Huracán EVO en circuito',
+    titulo: 'Lamborghini Huracán EVO on track',
     canal: 'Mamifer',
-    descripcion: 'Una experiencia al volante del Huracán EVO en circuito. El sonido de su motor es uno de los protagonistas del vídeo.',
+    descripcion: 'Behind the wheel of the Huracán EVO on a race track. The sound of its engine is one of the stars of the video.',
   },
   {
     id: 'qsdKBssf6xs',
-    titulo: 'Ferrari 488 Spyder en circuito',
+    titulo: 'Ferrari 488 Spyder on track',
     canal: 'Mamifer',
-    descripcion: 'El creador prueba un Ferrari 488 en circuito y cuenta cómo vive la experiencia desde el asiento del conductor.',
+    descripcion: 'The creator drives a Ferrari 488 on track and shares the experience from the driver’s seat.',
   },
   {
     id: 'Kow1Gs3BZKA',
-    titulo: 'Puerto Banús en agosto',
+    titulo: 'Puerto Banús in August',
     canal: 'Mamiferspt',
-    descripcion: 'Una recopilación de superdeportivos en Puerto Banús, entre ellos un Bugatti Hermès, un McLaren Senna y dos Aventador SVJ.',
+    descripcion: 'A compilation of supercars in Puerto Banús, including a Bugatti Hermès, a McLaren Senna and two Aventador SVJs.',
   },
   {
     id: '65bXxqUs17E',
-    titulo: 'Mónaco, 8 de junio de 2025',
+    titulo: 'Monaco, 8 June 2025',
     canal: 'Mamiferspt',
-    descripcion: 'Una jornada de avistamientos en Mónaco con coches como el Bugatti Pur Sport, el Ferrari LaFerrari y el Aston Martin Valkyrie.',
+    descripcion: 'A day of car spotting in Monaco, with cars such as the Bugatti Pur Sport, the Ferrari LaFerrari and the Aston Martin Valkyrie.',
   },
 ]
 
@@ -259,7 +259,7 @@ onBeforeUnmount(() => {
         :inert="fase !== 'final'"
       >
         <header class="barra-pantalla">
-          <a class="volver" href="#"><span aria-hidden="true">←</span> Volver a la portada</a>
+          <a class="volver" href="#"><span aria-hidden="true">←</span> Back to home</a>
           <span class="modelo">Hobbies</span>
         </header>
         <svg class="pulso" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true">
@@ -268,12 +268,12 @@ onBeforeUnmount(() => {
 
         <div class="contenido-pantalla">
           <div class="presentacion-pantalla">
-            <h2 id="titulo-aficion">El mundo del motor<span>.</span></h2>
-            <p class="descripcion">Me gustan los coches por su diseño, su mecánica y el sonido de sus motores. El Lamborghini Aventador SVJ es uno de mis favoritos por su silueta, su alerón y su V12. En mis canales de YouTube subo vídeos de coches, desde experiencias en circuito hasta avistamientos de superdeportivos.</p>
+            <h2 id="titulo-aficion">The world of cars<span>.</span></h2>
+            <p class="descripcion">I love cars for their design, their engineering and the sound of their engines. The Lamborghini Aventador SVJ is one of my favourites for its silhouette, its rear wing and its V12. On my YouTube channels I post car videos, from track experiences to supercar spotting.</p>
           </div>
 
           <section aria-labelledby="youtube-canales">
-            <h3 id="youtube-canales" class="grupo-titulo">Mis canales de YouTube</h3>
+            <h3 id="youtube-canales" class="grupo-titulo">My YouTube channels</h3>
             <ul class="perfiles-youtube">
               <li v-for="canal in canales" :key="canal.nombre">
                 <a class="perfil-youtube" :href="'https://www.youtube.com/' + canal.nombre" target="_blank" rel="noopener noreferrer">
@@ -286,7 +286,7 @@ onBeforeUnmount(() => {
           </section>
 
           <section aria-labelledby="youtube-videos">
-            <h3 id="youtube-videos" class="grupo-titulo">Vídeos destacados</h3>
+            <h3 id="youtube-videos" class="grupo-titulo">Featured videos</h3>
             <div class="previas-youtube">
               <article v-for="elemento in destacados" :key="elemento.id" class="tarjeta">
                 <h4>{{ elemento.titulo }}</h4>
@@ -295,7 +295,7 @@ onBeforeUnmount(() => {
                   <iframe
                     v-if="reproduciendo?.elemento === elemento"
                     :src="reproduciendo.url"
-                    :title="'Reproductor de YouTube: ' + elemento.titulo"
+                    :title="'YouTube player: ' + elemento.titulo"
                     allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
                     referrerpolicy="strict-origin-when-cross-origin"
                     allowfullscreen
@@ -304,7 +304,7 @@ onBeforeUnmount(() => {
                     v-else
                     type="button"
                     class="previa-video"
-                    :aria-label="'Reproducir ' + elemento.titulo"
+                    :aria-label="'Play ' + elemento.titulo"
                     @click="reproducir(elemento, $event)"
                   >
                     <img :src="'https://i.ytimg.com/vi/' + elemento.id + '/hqdefault.jpg'" alt="" loading="lazy" decoding="async">
@@ -321,10 +321,10 @@ onBeforeUnmount(() => {
     </div>
 
     <p v-if="fase === 'recorrido' && !escenaLista" class="estado-carga" role="status">
-      Preparando el Aventador SVJ<template v-if="progreso !== null"> · {{ progreso }} %</template>…
+      Getting the Aventador SVJ ready<template v-if="progreso !== null"> · {{ progreso }}%</template>…
     </p>
     <button v-if="fase === 'recorrido'" ref="botonSaltar" class="saltar-recorrido" type="button" @click="terminar">
-      Saltar animación
+      Skip animation
     </button>
   </section>
 </template>
