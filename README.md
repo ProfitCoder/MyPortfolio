@@ -35,6 +35,7 @@ GitHub Actions instala las dependencias, ejecuta la compilación y publica `dist
 ## Créditos y recursos externos
 
 - [Lamborghini Aventador with Interior](https://sketchfab.com/3d-models/lamborghini-aventador-with-interior-36eb1fa54a0d4be695d4cd90c30f4ff1), de [BlackCube](https://sketchfab.com/blackcube4), bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). La ficha atribuye el interior a UltraMirage y el exterior a SDC PERFORMANCE. El GLB del repositorio se ha optimizado para la web. Si necesitas regenerarlo, ejecuta `npm run modelo -- <original.glb>`.
+- [Parking garage [FREE DOWNLOAD]](https://sketchfab.com/3d-models/parking-garage-free-download-5310b7d77b70427d936ec4253fff679c), de [Idmenthal](https://sketchfab.com/idmental.id), bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se usa como garaje de la escena (`public/modelos/garaje.glb`), con las texturas pasadas a WebP. Para regenerarlo: `npm run modelo -- <original.glb> public/modelos/garaje.glb --sin-simplificar --textura=2048`.
 - [Three.js](https://github.com/mrdoob/three.js), bajo licencia MIT.
 - Las fotografías y marcas de terceros conservan los derechos de sus titulares. Las fotografías del selector se incluyen como recursos visuales. Su procedencia y derechos de reutilización deben confirmarse antes de volver a publicarlas en otro proyecto.
 

@@ -132,7 +132,8 @@ function pintarFinal({ t, esquinas }) {
   const caja = raiz.value.getBoundingClientRect()
   const m = marco.value.getBoundingClientRect()
   const enVista = esquinas.map(([x, y]) => [x + caja.left - m.left, y + caja.top - m.top])
-  const entrada = suavizar(t, 9.45, 10)
+  // La cámara ya acaba alineada con el panel; esto solo absorbe el redondeo.
+  const entrada = suavizar(t, 9.9, 10)
   const cuadro = mezclarPuntos(enVista, rectangulo(m.width, m.height), entrada)
 
   // En PC la pantalla ya se ve limpia desde la ventanilla; en vertical el volante
@@ -175,14 +176,19 @@ async function prepararEscena() {
   try {
     const { crearEscena, cargarModelo } = await cargarEscena()
     if (desmontado) return
-    const modelo = await cargarModelo(`${base}modelos/aventador-svj.glb`, {
-      senal: cancelador.signal,
-      alProgreso: (p) => (progreso.value = Math.round(p * 100)),
-    })
+    const [modelo, garajeModelo] = await Promise.all([
+      cargarModelo(`${base}modelos/aventador-svj.glb`, {
+        senal: cancelador.signal,
+        alProgreso: (p) => (progreso.value = Math.round(p * 100)),
+      }),
+      cargarModelo(`${base}modelos/garaje.glb`, { senal: cancelador.signal }),
+    ])
     if (desmontado || fase.value === 'final') return
     escena = crearEscena({
       lienzo: lienzo.value,
       modelo,
+      garajeModelo,
+      medirPanel: () => marco.value.getBoundingClientRect(),
       alFotograma: pintarFinal,
       alTerminar: terminar,
       alFallo: usarFondoEstatico,
