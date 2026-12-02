@@ -78,6 +78,7 @@ const botonSaltar = ref(null)
 let escena = null
 let desmontado = false
 let observador = null
+let geometriaPanel = null
 const cancelador = new AbortController()
 
 const suavizar = (x, a, b) => {
@@ -122,33 +123,49 @@ const mezclarPuntos = (a, b, k) => a.map(([x, y], i) => [x + (b[i][0] - x) * k, 
 // Desde la ventanilla, el portfolio aparece encendido en la pantalla central
 // del coche (pegado a sus esquinas proyectadas) y la cámara hace zoom hasta
 // que el panel ocupa su sitio definitivo.
+function medirPanel() {
+  const caja = raiz.value.getBoundingClientRect()
+  const m = marco.value.getBoundingClientRect()
+  geometriaPanel = {
+    x: caja.left - m.left,
+    y: caja.top - m.top,
+    ancho: m.width,
+    alto: m.height,
+    destino: rectangulo(m.width, m.height),
+    inicio: caja.width >= caja.height ? 7.15 : 8.05,
+  }
+  return m
+}
+
 function pintarFinal({ t, esquinas }) {
   const elemento = panel.value
   if (fase.value === 'final' || !elemento) return
-  if (!esquinas) {
-    elemento.style.visibility = 'hidden'
+  if (!esquinas || !geometriaPanel) {
+    if (elemento.style.visibility !== 'hidden') elemento.style.visibility = 'hidden'
     return
   }
-  const caja = raiz.value.getBoundingClientRect()
-  const m = marco.value.getBoundingClientRect()
-  const enVista = esquinas.map(([x, y]) => [x + caja.left - m.left, y + caja.top - m.top])
-  // La cámara ya acaba alineada con el panel; esto solo absorbe el redondeo.
-  const entrada = suavizar(t, 9.9, 10)
-  const cuadro = mezclarPuntos(enVista, rectangulo(m.width, m.height), entrada)
 
-  // En PC la pantalla ya se ve limpia desde la ventanilla; en vertical el volante
-  // la tapa un momento, así que se enciende cuando la cámara ya está dentro.
-  const inicio = caja.width >= caja.height ? 7.15 : 8.05
+  const { x, y, ancho, alto, destino, inicio } = geometriaPanel
   const opacidad = suavizar(t, inicio, inicio + 0.6)
+  if (opacidad === 0 || !ancho || !alto) {
+    if (elemento.style.visibility !== 'hidden') elemento.style.visibility = 'hidden'
+    return
+  }
+
+  const enVista = esquinas.map(([px, py]) => [px + x, py + y])
+  // La cámara ya acaba alineada con el panel; esto solo absorbe el redondeo.
+  const cuadro = t < 9.9 ? enVista : mezclarPuntos(enVista, destino, suavizar(t, 9.9, 10))
   elemento.style.visibility = opacidad > 0 ? 'visible' : 'hidden'
   elemento.style.opacity = opacidad
-  elemento.style.transform = css(rectACuadrilatero(m.width, m.height, cuadro))
+  elemento.style.transform = css(rectACuadrilatero(ancho, alto, cuadro))
 }
 
 async function terminar() {
   if (fase.value === 'final') return
   fase.value = 'final'
-  escena?.irAlFinal()
+  cancelador.abort()
+  observador?.disconnect()
+  liberarEscena()
   const elemento = panel.value
   if (elemento) {
     elemento.style.visibility = ''
@@ -176,19 +193,15 @@ async function prepararEscena() {
   try {
     const { crearEscena, cargarModelo } = await cargarEscena()
     if (desmontado) return
-    const [modelo, garajeModelo] = await Promise.all([
-      cargarModelo(`${base}modelos/aventador-svj.glb`, {
-        senal: cancelador.signal,
-        alProgreso: (p) => (progreso.value = Math.round(p * 100)),
-      }),
-      cargarModelo(`${base}modelos/garaje.glb`, { senal: cancelador.signal }),
-    ])
+    const modelo = await cargarModelo(`${base}modelos/aventador-svj.glb`, {
+      senal: cancelador.signal,
+      alProgreso: (p) => (progreso.value = Math.round(p * 100)),
+    })
     if (desmontado || fase.value === 'final') return
     escena = crearEscena({
       lienzo: lienzo.value,
       modelo,
-      garajeModelo,
-      medirPanel: () => marco.value.getBoundingClientRect(),
+      medirPanel,
       alFotograma: pintarFinal,
       alTerminar: terminar,
       alFallo: usarFondoEstatico,
