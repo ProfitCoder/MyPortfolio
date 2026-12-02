@@ -891,8 +891,10 @@ export function crearEscena({ lienzo, modelo = null, medirPanel, alFotograma, al
   let cuadroPendiente = 0
   let ultimo = 0
   let muestras = 0
-  let mediaIntervalo = 8.33
+  let mediaIntervalo = 16.7
   let ultimoAjuste = 0
+  // Intervalo más corto observado ≈ frecuencia de la pantalla (60, 120, 144 Hz…).
+  let intervaloPantalla = Infinity
   let reproduciendo = false
   let destruida = false
   const proyectada = new THREE.Vector3()
@@ -947,11 +949,15 @@ export function crearEscena({ lienzo, modelo = null, medirPanel, alFotograma, al
     ultimo = ahora
     if (!document.hidden && ++muestras >= 4) {
       // Reacciona a caídas sostenidas y evita redimensionar en cada fotograma.
+      if (intervalo > 4) intervaloPantalla = Math.min(intervaloPantalla, Math.max(intervalo, 6.9))
       mediaIntervalo += (Math.min(intervalo, 100) - mediaIntervalo) * 0.22
-      if (mediaIntervalo > 10.5 && escalaRender > 0.45 && ahora - ultimoAjuste > 330) {
-        escalaRender = Math.max(0.45, escalaRender - (mediaIntervalo > 18 ? 0.2 : 0.12))
+      // Solo baja la resolución si el recorrido va claramente por debajo de la
+      // frecuencia de la pantalla y de ~50 fps (antes bajaba siempre a 60 Hz).
+      const umbral = Math.max(intervaloPantalla * 1.3, 20)
+      if (mediaIntervalo > umbral && escalaRender > 0.5 && ahora - ultimoAjuste > 400) {
+        escalaRender = Math.max(0.5, escalaRender - (mediaIntervalo > umbral * 1.6 ? 0.2 : 0.1))
         ultimoAjuste = ahora
-        mediaIntervalo = 8.33
+        mediaIntervalo = intervaloPantalla
         ajustarResolucion()
       }
     }

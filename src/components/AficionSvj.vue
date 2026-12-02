@@ -259,7 +259,7 @@ onBeforeUnmount(() => {
     :class="{ 'en-recorrido': fase === 'recorrido', 'con-escena': escenaLista }"
     aria-labelledby="titulo-aficion"
   >
-    <div class="fondo-estatico" aria-hidden="true" :style="{ backgroundImage: `url(${base}svj-portada-panoramica.png)` }"></div>
+    <div class="fondo-estatico" aria-hidden="true" :style="{ backgroundImage: `url(${base}svj-portada-fondo.webp)` }"></div>
     <canvas ref="lienzo" class="lienzo" aria-hidden="true"></canvas>
 
     <div ref="marco" class="marco-consola">
@@ -275,9 +275,12 @@ onBeforeUnmount(() => {
           <a class="volver" href="#"><span aria-hidden="true">←</span> Back to home</a>
           <span class="modelo">Hobbies</span>
         </header>
-        <svg class="pulso" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true">
-          <polyline points="0,24 70,24 82,8 94,34 106,24 250,24 262,4 276,38 288,24 400,24" />
-        </svg>
+        <div class="pulso" aria-hidden="true">
+          <svg viewBox="0 0 400 40" preserveAspectRatio="none">
+            <polyline class="pulso-halo" points="0,24 70,24 82,8 94,34 106,24 250,24 262,4 276,38 288,24 400,24" />
+            <polyline points="0,24 70,24 82,8 94,34 106,24 250,24 262,4 276,38 288,24 400,24" />
+          </svg>
+        </div>
 
         <div class="contenido-pantalla">
           <div class="presentacion-pantalla">
@@ -365,10 +368,10 @@ onBeforeUnmount(() => {
   height: 100%;
 }
 
+/* La imagen ya viene pequeña, difuminada y oscurecida (scripts/optimizar-imagenes.mjs):
+   al ampliarla se ve borrosa sin el coste de un filtro blur a pantalla completa. */
 .fondo-estatico {
   background: #050505 center 68% / cover no-repeat;
-  filter: blur(10px) brightness(0.32) saturate(0.85);
-  scale: 1.08;
 }
 
 .lienzo {
@@ -491,12 +494,20 @@ onBeforeUnmount(() => {
   text-transform: uppercase;
 }
 
+/* Línea de pulso estática con un destello que la recorre. El destello solo se
+   desplaza con transform, así que lo mueve la GPU sin repintar la línea. */
 .pulso {
-  display: block;
+  position: relative;
   flex: none;
   width: 100%;
   height: 26px;
-  overflow: visible;
+  overflow: hidden;
+}
+
+.pulso svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .pulso polyline {
@@ -505,19 +516,29 @@ onBeforeUnmount(() => {
   stroke-width: 2;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 4px #ff9d1f);
+}
+
+.pulso .pulso-halo {
+  stroke: #ff9d1f;
+  stroke-width: 6;
+  opacity: 0.22;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .pulso polyline {
-    stroke-dasharray: 520;
+  .pulso::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 22%;
+    background: linear-gradient(90deg, transparent, #ffd49a59, transparent);
     animation: latido 2.4s linear infinite;
+    will-change: transform;
   }
 }
 
 @keyframes latido {
-  from { stroke-dashoffset: 520; }
-  to { stroke-dashoffset: -520; }
+  from { transform: translateX(-100%); }
+  to { transform: translateX(460%); }
 }
 
 .contenido-pantalla {

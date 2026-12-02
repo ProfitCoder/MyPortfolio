@@ -8,7 +8,7 @@ const base = import.meta.env.BASE_URL
 const apartados = ['perfil', 'proyectos', 'aficion']
 const apartado = ref('')
 const sectoresListos = ref(false)
-const fondosSector = ['perfil-github.png', 'luna-crater.png', 'svj-portada-panoramica.png']
+const fondosSector = ['perfil-github.webp', 'luna-crater.webp', 'svj-portada-panoramica.webp']
 const cargaSectores = Promise.allSettled(fondosSector.map((fondo) => {
   const imagen = new Image()
   imagen.src = base + fondo

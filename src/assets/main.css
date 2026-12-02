@@ -144,12 +144,20 @@ header h1 {
     border-color: #fff;
   }
 
+  /* La luna se maqueta al triple de su tamaño visible y la animación la escala
+     a un tercio. Con will-change se rasteriza una sola vez a buena resolución
+     y la GPU la amplía después sin volver a dibujarla en cada fotograma. */
   .luna {
-    width: clamp(156px, 41vmin, 420px);
+    --tam-luna: clamp(156px, 41vmin, 420px);
+    position: absolute;
+    top: calc(50% - var(--tam-luna) * 1.5);
+    left: calc(50% - var(--tam-luna) * 1.5);
+    width: calc(var(--tam-luna) * 3);
     aspect-ratio: 1;
-    background: url('/luna-crater.png') center / contain no-repeat;
+    background: url('/luna-crater.webp') center / contain no-repeat;
     transform-origin: 49% 50%;
     animation: trayectoria-lunar var(--duracion-entrada) both;
+    will-change: transform, opacity;
   }
 
   .interior-crater {
@@ -166,18 +174,21 @@ header h1 {
     inset: 0;
     background:
       radial-gradient(ellipse at center, transparent 31%, #0505058c 100%),
-      url('/interior-crater.png') center / cover no-repeat;
+      url('/interior-crater.webp') center / cover no-repeat;
     animation: descenso-por-el-crater var(--duracion-entrada) both;
+    will-change: transform, opacity;
   }
 
   .entrada-lunar .estrellas {
     animation: movimiento-del-cielo var(--duracion-entrada) both;
+    will-change: transform;
   }
 
   .entrada-lunar .estrellas-cercanas {
     --escala-inicial: 1.28;
     --escala-intermedia: 1.42;
     animation: movimiento-del-cielo var(--duracion-entrada) both;
+    will-change: transform;
   }
 
 }
@@ -185,23 +196,24 @@ header h1 {
 @keyframes trayectoria-lunar {
   0% {
     opacity: 0;
-    transform: translate(-1.8vw, 0.9vh) scale(0.75) rotate(-4deg);
+    transform: translate(-1.8vw, 0.9vh) scale(0.25) rotate(-4deg);
     animation-timing-function: cubic-bezier(0.18, 0.55, 0.35, 1);
   }
 
+  /* Escalas divididas entre 3: el elemento mide el triple (ver .luna). */
   20% {
     opacity: 1;
-    transform: translate(-0.7vw, 0.3vh) scale(1) rotate(-2deg);
+    transform: translate(-0.7vw, 0.3vh) scale(0.3333) rotate(-2deg);
     animation-timing-function: cubic-bezier(0.45, 0, 0.6, 0.65);
   }
 
   44% {
-    transform: scale(2.6);
+    transform: scale(0.8667);
     animation-timing-function: cubic-bezier(0.33, 0.25, 0.53, 0.72);
   }
 
-  62% { opacity: 1; transform: scale(10); }
-  68%, 100% { opacity: 0; transform: scale(14); }
+  62% { opacity: 1; transform: scale(3.3333); }
+  68%, 100% { opacity: 0; transform: scale(4.6667); }
 }
 
 @keyframes entrada-al-crater {
