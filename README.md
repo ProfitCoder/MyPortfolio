@@ -17,7 +17,7 @@ A skippable lunar introduction leads to a full-screen, three-panel selector. The
 ## Technical overview
 
 - **Vue 3, JavaScript, and CSS** implement section navigation, transitions, and the responsive interface.
-- **Three.js and glTF** power the vehicle, garage, and camera sequence. The 3D module and models load when visitors select Hobbies.
+- **Three.js and glTF** power the vehicle and camera sequence; the garage is built procedurally to keep GPU load low. The 3D module and model load when visitors select Hobbies.
 - **Vite** builds the static site. Public assets respect the `/MyPortfolio/` base path used by GitHub Pages.
 
 | Path | Responsibility |
@@ -53,7 +53,6 @@ I use AI tools to keep pace with changes in web development and to explore ideas
 ## Credits and third-party assets
 
 - **Aventador model.** [Lamborghini Aventador with Interior](https://sketchfab.com/3d-models/lamborghini-aventador-with-interior-36eb1fa54a0d4be695d4cd90c30f4ff1) by [BlackCube](https://sketchfab.com/blackcube4), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The original listing credits UltraMirage for the interior and SDC PERFORMANCE for the exterior. The GLB in this repository has been optimized for web delivery.
-- **Parking garage.** [Parking Garage](https://sketchfab.com/3d-models/parking-garage-free-download-5310b7d77b70427d936ec4253fff679c) by [Idmenthal](https://sketchfab.com/idmental.id), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The WebP-textured asset remains in the repository. The live scene uses a lightweight procedural garage to reduce GPU load.
 - **Rendering library.** [Three.js](https://github.com/mrdoob/three.js), licensed under MIT.
 - Third-party photographs and trademarks remain subject to the rights of their respective owners.
 
