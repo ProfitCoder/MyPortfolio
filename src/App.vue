@@ -46,6 +46,21 @@ function geometriaPanel(indice, total) {
   }
 }
 
+// Chispas que flotan alrededor del título (solo transform y opacity).
+const COLORES_CHISPA = ['#b4aaff', '#7cf2a6', '#ffb547', '#92cdff']
+const chispas = Array.from({ length: 24 }, (_, id) => ({
+  id,
+  estilo: {
+    '--x': `${4 + ((id * 37) % 92)}%`,
+    '--y': `${10 + ((id * 53) % 80)}%`,
+    '--color': COLORES_CHISPA[id % COLORES_CHISPA.length],
+    '--tam': `${3 + (id % 3)}px`,
+    '--dur': `${3.2 + ((id * 7) % 10) / 4}s`,
+    '--retraso': `${-((id * 0.61) % 4)}s`,
+    '--deriva': `${(id % 2 ? 1 : -1) * (6 + (id % 5) * 3)}px`,
+  },
+}))
+
 function cortes(total) {
   return Array.from({ length: total - 1 }, (_, i) => ((i + 1) / total) * 100)
 }
@@ -194,7 +209,14 @@ onUnmounted(() => {
         <header class="entrada-cabecera">
           <a v-if="modo === 'menu'" href="#">← Back to start</a>
           <p v-else class="entrada-marca"><span aria-hidden="true">●</span> ProfitCoder · Portfolio</p>
-          <h1 tabindex="-1">{{ modo === 'menu' ? 'Explore the portfolio' : 'ProfitCoder.' }}</h1>
+          <span class="chispas" aria-hidden="true">
+            <i v-for="chispa in chispas" :key="chispa.id" :style="chispa.estilo"></i>
+          </span>
+          <h1 v-if="modo === 'menu'" tabindex="-1">Explore the portfolio</h1>
+          <h1 v-else tabindex="-1" class="titulo-letras" aria-label="ProfitCoder.">
+            <span v-for="(letra, indice) in 'ProfitCoder.'" :key="indice" :class="{ punto: letra === '.' }" :style="{ '--i': indice }" aria-hidden="true">{{ letra }}</span>
+          </h1>
+          <span class="entrada-linea" aria-hidden="true"></span>
           <p v-if="modo !== 'menu'">Choose how to explore my portfolio.</p>
         </header>
         <nav class="rejilla-entrada" :aria-label="modo === 'menu' ? 'Portfolio sections' : 'Portfolio navigation'">
