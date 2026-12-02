@@ -103,145 +103,47 @@ header h1 {
   opacity: 0.65;
 }
 
-.entrada-lunar,
-.saltar-entrada {
-  display: none;
+/* Entrada con forma de terminal (TerminalEntrada.vue) */
+.abrir-terminal {
+  position: fixed;
+  inset: 14px auto auto 14px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid #ffffff40;
+  border-radius: 8px;
+  background: #0a0d12d9;
+  color: #e7edf5;
+  font: 600 0.85rem ui-monospace, 'Cascadia Code', Consolas, monospace;
+  cursor: pointer;
+}
+
+.abrir-terminal span {
+  color: #7cf2a6;
+}
+
+.abrir-terminal:hover,
+.abrir-terminal:focus-visible {
+  border-color: #7cf2a6;
+}
+
+.abrir-terminal:focus-visible {
+  outline: 2px solid #7cf2a6;
+  outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .entrada-lunar {
-    --duracion-entrada: 5s;
+  .terminal-enter-active,
+  .terminal-leave-active {
+    transition: opacity 320ms ease, transform 320ms cubic-bezier(0.2, 0.7, 0.25, 1);
   }
 
-  .entrada-lunar {
-    display: grid;
-    position: fixed;
-    inset: 0;
-    z-index: 2;
-    isolation: isolate;
-    background: #050505;
-    place-items: center;
-    overflow: hidden;
-    animation: salida-del-crater var(--duracion-entrada) both;
-  }
-
-  .saltar-entrada {
-    display: block;
-    position: fixed;
-    inset: 1rem 1rem auto auto;
-    z-index: 3;
-    padding: 0.6rem 0.95rem;
-    border: 1px solid #ffffff55;
-    border-radius: 0.45rem;
-    background: #101014e8;
-    color: #f3f3f6;
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .saltar-entrada:hover,
-  .saltar-entrada:focus-visible {
-    border-color: #fff;
-  }
-
-  /* La luna se maqueta al triple de su tamaño visible y la animación la escala
-     a un tercio. Con will-change se rasteriza una sola vez a buena resolución
-     y la GPU la amplía después sin volver a dibujarla en cada fotograma. */
-  .luna {
-    --tam-luna: clamp(156px, 41vmin, 420px);
-    position: absolute;
-    top: calc(50% - var(--tam-luna) * 1.5);
-    left: calc(50% - var(--tam-luna) * 1.5);
-    width: calc(var(--tam-luna) * 3);
-    aspect-ratio: 1;
-    background: url('/luna-crater.webp') center / contain no-repeat;
-    transform-origin: 49% 50%;
-    animation: trayectoria-lunar var(--duracion-entrada) both;
-    will-change: transform, opacity;
-  }
-
-  .interior-crater {
-    position: absolute;
-    inset: -8%;
-    background: #050505;
-    overflow: hidden;
-    animation: entrada-al-crater var(--duracion-entrada) both;
-  }
-
-  .interior-crater::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(ellipse at center, transparent 31%, #0505058c 100%),
-      url('/interior-crater.webp') center / cover no-repeat;
-    animation: descenso-por-el-crater var(--duracion-entrada) both;
-    will-change: transform, opacity;
-  }
-
-  .entrada-lunar .estrellas {
-    animation: movimiento-del-cielo var(--duracion-entrada) both;
-    will-change: transform;
-  }
-
-  .entrada-lunar .estrellas-cercanas {
-    --escala-inicial: 1.28;
-    --escala-intermedia: 1.42;
-    animation: movimiento-del-cielo var(--duracion-entrada) both;
-    will-change: transform;
-  }
-
-}
-
-@keyframes trayectoria-lunar {
-  0% {
+  .terminal-enter-from,
+  .terminal-leave-to {
     opacity: 0;
-    transform: translate(-1.8vw, 0.9vh) scale(0.25) rotate(-4deg);
-    animation-timing-function: cubic-bezier(0.18, 0.55, 0.35, 1);
+    transform: scale(1.02);
   }
-
-  /* Escalas divididas entre 3: el elemento mide el triple (ver .luna). */
-  20% {
-    opacity: 1;
-    transform: translate(-0.7vw, 0.3vh) scale(0.3333) rotate(-2deg);
-    animation-timing-function: cubic-bezier(0.45, 0, 0.6, 0.65);
-  }
-
-  44% {
-    transform: scale(0.8667);
-    animation-timing-function: cubic-bezier(0.33, 0.25, 0.53, 0.72);
-  }
-
-  62% { opacity: 1; transform: scale(3.3333); }
-  68%, 100% { opacity: 0; transform: scale(4.6667); }
-}
-
-@keyframes entrada-al-crater {
-  0%, 54% { opacity: 0; }
-  65%, 100% { opacity: 1; }
-}
-
-@keyframes descenso-por-el-crater {
-  0%, 54% {
-    opacity: 1;
-    transform: scale(0.96) rotate(-2deg);
-    animation-timing-function: cubic-bezier(0.48, 0.05, 0.62, 0.75);
-  }
-
-  72% { opacity: 1; transform: scale(1.65) rotate(1deg); }
-  84%, 100% { opacity: 0; transform: scale(4) rotate(4deg); }
-}
-
-@keyframes salida-del-crater {
-  0%, 81% { opacity: 1; animation-timing-function: ease-out; }
-  96%, 100% { opacity: 0; visibility: hidden; }
-}
-
-@keyframes movimiento-del-cielo {
-  0% { transform: scale(var(--escala-inicial, 1.12)); }
-  64% {
-    transform: scale(var(--escala-intermedia, 1.2));
-    animation-timing-function: cubic-bezier(0.18, 0.66, 0.2, 1);
-  }
-  100% { transform: scale(1); }
 }

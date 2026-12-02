@@ -1,0 +1,409 @@
+/* ------------------------------------------------------------------
+   Selección a pantalla completa: bandas cortadas en diagonal, de arriba
+   a la derecha hacia abajo a la izquierda. Solo se animan transform y
+   opacity para que todo vaya fluido.
+   ------------------------------------------------------------------ */
+
+.entrada-portfolio {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #06070b;
+}
+
+.entrada-cabecera {
+  position: absolute;
+  inset: clamp(18px, 4vw, 44px) auto auto clamp(18px, 4vw, 56px);
+  z-index: 2;
+  max-width: min(520px, 80vw);
+  pointer-events: none;
+  text-shadow: 0 2px 18px #000c;
+}
+
+.entrada-cabecera a {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: #b6bed4;
+  pointer-events: auto;
+}
+
+.entrada-cabecera a:hover { color: #fff; }
+
+.entrada-marca {
+  margin-bottom: 10px;
+  color: #8f9ab0;
+  font: 600 0.78rem ui-monospace, 'Cascadia Code', Consolas, monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.entrada-marca span { color: #7cf2a6; }
+
+.entrada-cabecera h1 {
+  font-size: clamp(1.9rem, 4.2vw, 3.6rem);
+  line-height: 1;
+  letter-spacing: -0.06em;
+}
+
+.entrada-cabecera h1:focus { outline: none; }
+
+.entrada-cabecera p:not(.entrada-marca) {
+  margin-top: 10px;
+  color: #b6bed4;
+}
+
+.rejilla-entrada {
+  position: absolute;
+  inset: 0;
+}
+
+.modo-entrada {
+  --acento: #b4aaff;
+  --tono: #2a2352;
+  --s: 5%;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: #fff;
+  text-decoration: none;
+  clip-path: polygon(
+    calc(var(--a) * 1% + var(--s)) 0,
+    calc(var(--b) * 1% + var(--s)) 0,
+    calc(var(--b) * 1% - var(--s)) 100%,
+    calc(var(--a) * 1% - var(--s)) 100%
+  );
+  background:
+    radial-gradient(ellipse 55% 60% at calc(var(--c) * 1%) 105%, var(--tono), transparent 72%),
+    linear-gradient(200deg, #0e1019, #06070b 78%);
+}
+
+.tarjeta-terminal { --acento: #7cf2a6; --tono: #134434; }
+.tarjeta-menu { --acento: #b4aaff; --tono: #2c2458; }
+.tarjeta-perfil { --acento: #b4aaff; --tono: #2c2458; }
+.tarjeta-proyectos { --acento: #92cdff; --tono: #15365a; }
+.tarjeta-aficion { --acento: #ffb547; --tono: #4a2c16; }
+
+/* Rayado fino en la misma diagonal que los cortes. */
+.modo-entrada::before,
+.modo-entrada::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.modo-entrada::before {
+  background: repeating-linear-gradient(135deg, transparent 0 26px, #ffffff06 26px 27px);
+}
+
+/* Brillo al pasar el ratón: solo cambia la opacidad. */
+.modo-entrada::after {
+  background:
+    radial-gradient(ellipse 45% 55% at calc(var(--c) * 1%) 50%, color-mix(in srgb, var(--acento) 22%, transparent), transparent 70%),
+    linear-gradient(#ffffff0a, #ffffff0a);
+  opacity: 0;
+}
+
+.modo-entrada:is(:hover, :focus-visible)::after { opacity: 1; }
+
+.portfolio .modo-entrada:focus-visible { outline: none; }
+
+.modo-contenido {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--c) * 1%);
+  z-index: 1;
+  display: grid;
+  gap: 10px;
+  width: min(calc(100vw / var(--total) - 10vw), 400px);
+  transform: translate(-50%, -50%);
+}
+
+.modo-entrada:focus-visible .modo-contenido {
+  outline: 2px solid var(--acento);
+  outline-offset: 18px;
+  border-radius: 4px;
+}
+
+.modo-indice {
+  color: var(--acento);
+  font: 600 0.8rem ui-monospace, 'Cascadia Code', Consolas, monospace;
+  letter-spacing: 0.24em;
+}
+
+.modo-signo {
+  color: var(--acento);
+  font: 600 clamp(2.2rem, 4.6vw, 4.2rem) / 1 ui-monospace, 'Cascadia Code', Consolas, monospace;
+}
+
+.modo-contenido strong {
+  font-size: clamp(1.7rem, 3.4vw, 3.3rem);
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+}
+
+.modo-texto { color: #c4cce0; }
+
+.modo-flecha {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #ffffff26;
+  color: var(--acento);
+  font: 600 0.78rem ui-monospace, 'Cascadia Code', Consolas, monospace;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.modo-flecha span { display: inline-block; }
+
+/* Líneas de corte entre paneles. */
+.cortes {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.cortes line {
+  stroke: #ffffff3d;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.cortes-vertical { display: none; }
+
+/* ------------------------------------------------------------------
+   Arranque: logo, registro escalonado, barra y un barrido diagonal
+   que desliza la pantalla hacia la izquierda para mostrar la selección.
+   ------------------------------------------------------------------ */
+
+.arranque-pc {
+  position: fixed;
+  inset: 0 auto 0 -10vw;
+  z-index: 20;
+  width: 140vw;
+  background:
+    radial-gradient(ellipse 50% 45% at 43% 50%, #12261c, transparent 70%),
+    repeating-linear-gradient(135deg, transparent 0 26px, #ffffff05 26px 27px),
+    #050709;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 18vw) 100%, 0 100%);
+  animation: barrer-arranque 760ms 2.15s cubic-bezier(0.76, 0, 0.24, 1) both;
+}
+
+.arranque-pantalla {
+  position: absolute;
+  inset: 0 auto 0 10vw;
+  width: 100vw;
+  display: grid;
+  place-content: center;
+  justify-items: start;
+  gap: 22px;
+  animation: apagar-arranque 260ms 1.95s ease-in both;
+}
+
+.arranque-logo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.arranque-logo strong {
+  font-size: clamp(2.4rem, 7vw, 5rem);
+  line-height: 1;
+  letter-spacing: -0.065em;
+  animation: revelar-logo 760ms 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.arranque-logo strong span { color: #7cf2a6; }
+
+.arranque-luz {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #86ffb9;
+  box-shadow: 0 0 22px #86ffb9;
+  animation: encender-luz 1.1s ease-in-out infinite alternate;
+}
+
+.arranque-registro {
+  display: grid;
+  gap: 6px;
+  min-width: min(80vw, 360px);
+  list-style: none;
+  color: #8d98aa;
+  font: 0.9rem ui-monospace, 'Cascadia Code', Consolas, monospace;
+}
+
+.arranque-registro li {
+  animation: linea-registro 320ms calc(560ms + var(--orden) * 280ms) ease-out both;
+}
+
+.arranque-registro li span { color: #7cf2a6; }
+.arranque-registro li:last-child { color: #c6ffdd; }
+
+.arranque-barra {
+  width: min(80vw, 360px);
+  height: 2px;
+  overflow: hidden;
+  background: #1d2a24;
+}
+
+.arranque-barra span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #7cf2a6, #b4aaff);
+  transform-origin: left center;
+  animation: cargar-arranque 1.5s 300ms cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+
+.arranque-saltar {
+  position: absolute;
+  inset: 18px calc(30vw + 18px) auto auto;
+  padding: 8px 12px;
+  border: 1px solid #ffffff55;
+  border-radius: 8px;
+  color: #fff;
+  background: #10161a;
+  font: 600 0.8rem ui-monospace, 'Cascadia Code', Consolas, monospace;
+  cursor: pointer;
+}
+
+.arranque-saltar:hover,
+.arranque-saltar:focus-visible { border-color: #7cf2a6; }
+
+@keyframes revelar-logo {
+  from { opacity: 0; clip-path: inset(0 100% 0 0); transform: translateX(-12px); }
+  to { opacity: 1; clip-path: inset(0 0 0 0); transform: none; }
+}
+
+@keyframes encender-luz {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+
+@keyframes linea-registro {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes cargar-arranque {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes apagar-arranque {
+  to { opacity: 0; transform: translateX(-24px); }
+}
+
+@keyframes barrer-arranque {
+  from { transform: translateX(0); }
+  to { transform: translateX(-140vw); }
+}
+
+/* Entrada de los paneles: llegan en diagonal desde arriba a la derecha. */
+@media (prefers-reduced-motion: no-preference) {
+  .modo-entrada {
+    will-change: transform;
+    animation: entrar-panel 820ms calc(var(--orden) * 110ms + var(--retardo, 0ms)) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .modo-contenido {
+    animation: entrar-contenido 620ms calc(var(--orden) * 110ms + 260ms + var(--retardo, 0ms)) ease-out both;
+  }
+
+  .cortes {
+    transform-origin: top center;
+    animation: dibujar-corte 900ms calc(380ms + var(--retardo, 0ms)) cubic-bezier(0.6, 0, 0.2, 1) both;
+  }
+
+  .entrada-cabecera {
+    animation: entrar-contenido 600ms calc(200ms + var(--retardo, 0ms)) ease-out both;
+  }
+
+  /* Tras el arranque, el barrido descubre primero la derecha. */
+  .tras-arranque { --retardo: 2.2s; }
+  .tras-arranque .modo-entrada,
+  .tras-arranque .modo-contenido {
+    animation-delay: calc((var(--total) - 1 - var(--orden)) * 110ms + var(--retardo));
+  }
+
+  .modo-entrada::after { transition: opacity 300ms ease; }
+  .modo-flecha span { transition: transform 300ms cubic-bezier(0.2, 0.75, 0.25, 1); }
+  .modo-entrada:is(:hover, :focus-visible) .modo-flecha span { transform: translateX(6px); }
+}
+
+@keyframes entrar-panel {
+  from { opacity: 0; transform: translate(7%, -5%); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes entrar-contenido {
+  from { opacity: 0; translate: 0 12px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes dibujar-corte {
+  from { opacity: 0; transform: scaleY(0); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arranque-pc { animation-duration: 1ms; animation-delay: 0ms; }
+  .arranque-pantalla,
+  .arranque-logo strong,
+  .arranque-luz,
+  .arranque-registro li,
+  .arranque-barra span { animation: none; }
+}
+
+/* Móvil: las bandas se apilan y el corte cruza de derecha a izquierda,
+   bajando hacia la izquierda. */
+@media (max-width: 700px) {
+  .rejilla-entrada { top: clamp(150px, 24dvh, 190px); }
+
+  .modo-entrada {
+    --s: 4%;
+    clip-path: polygon(
+      0 calc(var(--a) * 1% + var(--s)),
+      100% calc(var(--a) * 1% - var(--s)),
+      100% calc(var(--b) * 1% - var(--s)),
+      0 calc(var(--b) * 1% + var(--s))
+    );
+    background:
+      radial-gradient(ellipse 80% 45% at 100% calc(var(--c) * 1%), var(--tono), transparent 72%),
+      linear-gradient(200deg, #0e1019, #06070b 78%);
+  }
+
+  .modo-entrada::after {
+    background:
+      radial-gradient(ellipse 70% 40% at 50% calc(var(--c) * 1%), color-mix(in srgb, var(--acento) 22%, transparent), transparent 70%),
+      linear-gradient(#ffffff0a, #ffffff0a);
+  }
+
+  .modo-contenido {
+    top: calc(var(--c) * 1%);
+    left: 50%;
+    gap: 4px;
+    width: min(84vw, 420px);
+  }
+
+  .modo-signo { display: none; }
+  .modo-contenido strong { font-size: clamp(1.5rem, 7vw, 2rem); }
+  .modo-texto { font-size: 0.92rem; }
+  .modo-flecha { margin-top: 4px; padding-top: 6px; }
+
+  .cortes-horizontal { display: none; }
+  .cortes-vertical { display: block; }
+
+  .arranque-pc { clip-path: polygon(0 0, 100% 0, calc(100% - 30vw) 100%, 0 100%); }
+
+  @keyframes entrar-panel {
+    from { opacity: 0; transform: translate(5%, -4%); }
+    to { opacity: 1; transform: none; }
+  }
+}

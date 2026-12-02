@@ -1,63 +1,80 @@
 <script setup>
 import './assets/portfolio.css'
+import './assets/inicio.css'
 import { nextTick, onMounted, onUnmounted, ref } from 'vue'
-import AficionSvj from './components/AficionSvj.vue'
-import { cargarEscena } from './components/svj/cargarEscena.js'
+import SeccionAficion from './components/SeccionAficion.vue'
+import TerminalEntrada from './components/TerminalEntrada.vue'
+import FondoParticulas from './components/FondoParticulas.vue'
 
 const base = import.meta.env.BASE_URL
 const apartados = ['perfil', 'proyectos', 'aficion']
 const apartado = ref('')
-const sectoresListos = ref(false)
-const fondosSector = ['perfil-github.webp', 'luna-crater.webp', 'svj-portada-panoramica.webp']
-const cargaSectores = Promise.allSettled(fondosSector.map((fondo) => {
-  const imagen = new Image()
-  imagen.src = base + fondo
-  return imagen.decode()
-})).then(() => {
-  sectoresListos.value = true
-})
-const preferenciaMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)')
-const reproduciendoEntrada = ref(!preferenciaMovimiento.matches)
+const modo = ref('')
+const iniciando = ref(false)
+const entradas = [
+  { id: 'terminal', titulo: 'Command console', texto: 'Navigate with terminal commands.', signo: '>_' },
+  { id: 'menu', titulo: 'Portfolio menu', texto: 'Browse Profile, Projects and Hobbies.', signo: '▦' },
+]
+const modulos = [
+  { id: 'perfil', titulo: 'Profile', texto: 'Experience, skills and CVs', signo: '◎' },
+  { id: 'proyectos', titulo: 'Projects', texto: 'Selected work and source code', signo: '◇' },
+  { id: 'aficion', titulo: 'Hobbies', texto: 'The world of cars', signo: '◉' },
+]
 
-async function terminarEntrada() {
-  const saltoConFoco = document.activeElement?.classList.contains('saltar-entrada')
-  reproduciendoEntrada.value = false
-  if (saltoConFoco) {
-    if (!apartado.value) await cargaSectores
-    await nextTick()
-    document.querySelector('main [data-foco-inicial], main .zona, main h2')?.focus({ preventScroll: true })
+// Arranque: líneas de registro que aparecen escalonadas antes del barrido.
+const registroArranque = [
+  'Loading profile, projects and hobbies',
+  'Mounting interface',
+  'Starting particle engine',
+  'Ready',
+]
+// Mientras dura el arranque, los paneles esperan a que pase el barrido.
+const conArranque = ref(false)
+
+// Geometría de cada panel: bandas cortadas en diagonal, de arriba a la
+// derecha hacia abajo a la izquierda. Los extremos se alargan fuera de la
+// pantalla para que el primer y el último panel cubran los bordes.
+function geometriaPanel(indice, total) {
+  const inicio = (indice / total) * 100
+  const fin = ((indice + 1) / total) * 100
+  return {
+    '--a': indice === 0 ? -40 : inicio,
+    '--b': indice === total - 1 ? 140 : fin,
+    '--c': (inicio + fin) / 2,
+    '--orden': indice,
+    '--total': total,
   }
 }
 
-function actualizarMovimiento(evento) {
-  if (evento.matches) terminarEntrada()
+function cortes(total) {
+  return Array.from({ length: total - 1 }, (_, i) => ((i + 1) / total) * 100)
 }
 
-function repetirEntrada(evento) {
-  if (evento.persisted) reproduciendoEntrada.value = !preferenciaMovimiento.matches
+function saltarArranque() {
+  conArranque.value = false
+  terminarArranque()
 }
 
-let apartadoAnterior = ''
+async function terminarArranque() {
+  iniciando.value = false
+  await nextTick()
+  document.querySelector('.modo-entrada')?.focus({ preventScroll: true })
+}
+function abrirDesdeTerminal(destino) {
+  window.location.hash = destino
+}
 
 function sincronizarApartado() {
   const destino = window.location.hash.slice(1)
-  apartadoAnterior = apartado.value
   apartado.value = apartados.includes(destino) ? destino : ''
-  // La escena 3D se descarga solo al entrar en Afición, mientras dura el zoom.
-  if (apartado.value === 'aficion' && !preferenciaMovimiento.matches) cargarEscena().catch(() => {})
-}
-
-function prepararSalida(elemento) {
-  if (elemento.classList.contains('mapa-portfolio')) {
-    elemento.dataset.destino = apartado.value
-  }
+  modo.value = ['menu', 'terminal'].includes(destino) ? destino : ''
+  if (apartado.value || modo.value) iniciando.value = false
+  conArranque.value = false
 }
 
 function enfocarVista(elemento) {
   window.scrollTo({ top: 0, behavior: 'instant' })
-  const origen = apartadoAnterior === 'aficion' ? elemento.querySelector('.zona-aficion') : null
-  const destino = origen ?? elemento.querySelector('[data-foco-inicial], h2, .zona')
-  destino?.focus({ preventScroll: true })
+  elemento.querySelector('[tabindex="-1"]')?.focus({ preventScroll: true })
 }
 
 const navegacion = performance.getEntriesByType('navigation')[0]
@@ -67,46 +84,23 @@ if (navegacion?.type === 'reload' && apartados.includes(window.location.hash.sli
 }
 
 sincronizarApartado()
+iniciando.value = !apartado.value && !modo.value && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+conArranque.value = iniciando.value
 
 
 onMounted(() => {
   window.addEventListener('hashchange', sincronizarApartado)
-  window.addEventListener('pageshow', repetirEntrada)
-  preferenciaMovimiento.addEventListener('change', actualizarMovimiento)
 })
 
 onUnmounted(() => {
   window.removeEventListener('hashchange', sincronizarApartado)
-  window.removeEventListener('pageshow', repetirEntrada)
-  preferenciaMovimiento.removeEventListener('change', actualizarMovimiento)
 })
 </script>
 
 <template>
-  <main class="portfolio" :inert="reproduciendoEntrada || (!apartado && !sectoresListos)">
-    <Transition name="viaje-zona" mode="out-in" @before-leave="prepararSalida" @after-enter="enfocarVista">
-      <nav v-if="!apartado" key="portada" class="mapa-portfolio" aria-label="Explore the portfolio">
-        <a class="zona zona-perfil" href="#perfil">
-          <span class="zona-texto">
-            <strong>Profile</strong>
-            <span>GitHub and skills <span aria-hidden="true">↗</span></span>
-          </span>
-        </a>
-        <a class="zona zona-proyectos" href="#proyectos">
-          <span class="zona-texto">
-            <strong>Projects</strong>
-            <span>What I'm building <span aria-hidden="true">↗</span></span>
-          </span>
-        </a>
-        <a class="zona zona-aficion" href="#aficion">
-          <span class="zona-texto">
-            <strong>Hobbies</strong>
-            <span>The world of cars <span aria-hidden="true">↗</span></span>
-          </span>
-        </a>
-      </nav>
-      <AficionSvj v-else-if="apartado === 'aficion'" key="aficion" :activa="!reproduciendoEntrada" />
-      <div v-else :key="apartado" class="vista-apartado">
+  <main class="portfolio" :inert="iniciando || modo === 'terminal'">
+    <Transition name="viaje-zona" mode="out-in" @after-enter="enfocarVista">
+      <div v-if="apartado" :key="apartado" class="vista-apartado">
         <header class="cabecera">
           <h1>
             <span class="titulo-portfolio">My Portfolio</span>
@@ -117,7 +111,7 @@ onUnmounted(() => {
             <a href="#aficion">Hobbies</a>
           </nav>
         </header>
-        <a class="volver-portada" href="#"><span aria-hidden="true">←</span> Back to home</a>
+        <a class="volver-portada" href="#menu"><span aria-hidden="true">←</span> Back to menu</a>
 
 
         <section v-if="apartado === 'perfil'" id="perfil" class="perfil perfil-completo" aria-labelledby="titulo-perfil">
@@ -188,31 +182,71 @@ onUnmounted(() => {
                 <li>Vite</li>
               </ul>
               <h3>My Portfolio</h3>
-              <p class="descripcion">Personal portfolio with an animated moon intro and a mobile-friendly interface.</p>
+              <p class="descripcion">Personal portfolio with a terminal-style entry and a mobile-friendly interface.</p>
               <a class="enlace" href="https://github.com/ProfitCoder/MyPortfolio">View repository <span aria-hidden="true">↗</span></a>
             </div>
           </article>
         </section>
+
+        <SeccionAficion v-if="apartado === 'aficion'" />
+      </div>
+      <div v-else-if="modo !== 'terminal'" :key="(modo || 'inicio') + (conArranque ? '-arranque' : '')" class="entrada-portfolio" :class="{ 'tras-arranque': conArranque }">
+        <header class="entrada-cabecera">
+          <a v-if="modo === 'menu'" href="#">← Back to start</a>
+          <p v-else class="entrada-marca"><span aria-hidden="true">●</span> ProfitCoder · Portfolio</p>
+          <h1 tabindex="-1">{{ modo === 'menu' ? 'Explore the portfolio' : 'ProfitCoder.' }}</h1>
+          <p v-if="modo !== 'menu'">Choose how to explore my portfolio.</p>
+        </header>
+        <nav class="rejilla-entrada" :aria-label="modo === 'menu' ? 'Portfolio sections' : 'Portfolio navigation'">
+          <a
+            v-for="(tarjeta, indice) in modo === 'menu' ? modulos : entradas"
+            :key="tarjeta.id"
+            class="modo-entrada"
+            :class="'tarjeta-' + tarjeta.id"
+            :style="geometriaPanel(indice, modo === 'menu' ? modulos.length : entradas.length)"
+            :href="'#' + tarjeta.id"
+          >
+            <span class="modo-contenido">
+              <span class="modo-indice" aria-hidden="true">0{{ indice + 1 }}</span>
+              <span class="modo-signo" aria-hidden="true">{{ tarjeta.signo }}</span>
+              <strong>{{ tarjeta.titulo }}</strong>
+              <span class="modo-texto">{{ tarjeta.texto }}</span>
+              <span class="modo-flecha" aria-hidden="true">Enter <span>→</span></span>
+            </span>
+          </a>
+          <svg class="cortes cortes-horizontal" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <line v-for="x in cortes(modo === 'menu' ? modulos.length : entradas.length)" :key="x" :x1="x + 5" y1="0" :x2="x - 5" y2="100" />
+          </svg>
+          <svg class="cortes cortes-vertical" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <line v-for="y in cortes(modo === 'menu' ? modulos.length : entradas.length)" :key="y" x1="0" :y1="y + 4" x2="100" :y2="y - 4" />
+          </svg>
+        </nav>
       </div>
     </Transition>
   </main>
-  <p v-if="!reproduciendoEntrada && !apartado && !sectoresListos" class="cargando-sectores" role="status">
-    Loading the three sections…
-  </p>
-
   <div class="fondo-espacial" aria-hidden="true">
     <div class="escena-espacial">
       <div class="estrellas"></div>
       <div class="estrellas-cercanas"></div>
     </div>
   </div>
-  <template v-if="reproduciendoEntrada">
-    <div class="entrada-lunar" aria-hidden="true" @animationend.self="terminarEntrada">
-      <div class="estrellas"></div>
-      <div class="estrellas-cercanas"></div>
-      <div class="luna"></div>
-      <div class="interior-crater"></div>
+  <FondoParticulas v-if="!apartado && modo !== 'terminal'" />
+  <Transition name="terminal">
+    <TerminalEntrada v-if="modo === 'terminal'" @abrir="abrirDesdeTerminal" />
+  </Transition>
+  <div v-if="iniciando" class="arranque-pc" @animationend.self="terminarArranque">
+    <div class="arranque-pantalla" aria-hidden="true">
+      <div class="arranque-logo">
+        <span class="arranque-luz"></span>
+        <strong>ProfitCoder<span>.</span></strong>
+      </div>
+      <ol class="arranque-registro">
+        <li v-for="(linea, indice) in registroArranque" :key="linea" :style="{ '--orden': indice }">
+          <span>{{ indice === registroArranque.length - 1 ? '✓' : '›' }}</span> {{ linea }}
+        </li>
+      </ol>
+      <div class="arranque-barra"><span></span></div>
     </div>
-    <button class="saltar-entrada" type="button" @click="terminarEntrada">Skip animation</button>
-  </template>
+    <button type="button" class="arranque-saltar" @click="saltarArranque">Skip startup</button>
+  </div>
 </template>
