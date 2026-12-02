@@ -192,7 +192,7 @@ section {
   min-height: 210px;
   background:
     radial-gradient(ellipse at 50% 100%, #6c5aac52, transparent 65%),
-    url('/luna-crater.png') center / auto 78% no-repeat,
+    url('/luna-crater.webp') center / auto 78% no-repeat,
     #0b0913;
 }
 
@@ -299,19 +299,19 @@ section {
 
 .zona-perfil {
   --fondo-zona: linear-gradient(90deg, #120d25ba, #120d254b),
-    url('/perfil-github.png') left center / cover no-repeat,
+    url('/perfil-github.webp') left center / cover no-repeat,
     radial-gradient(ellipse at 32% 20%, #584782, #1d1633 70%);
 }
 
 .zona-proyectos {
   --fondo-zona: linear-gradient(270deg, #090916ed, #11122940),
-    url('/luna-crater.png') left 38% center / auto 88% no-repeat,
+    url('/luna-crater.webp') left 38% center / auto 88% no-repeat,
     #242640;
 }
 
 .zona-aficion {
   --fondo-zona: linear-gradient(90deg, #170e1beb, #170e1b38 75%),
-    url('/svj-portada-panoramica.png') center 68% / cover no-repeat;
+    url('/svj-portada-panoramica.webp') center 68% / cover no-repeat;
 }
 
 .zona-texto {
@@ -345,11 +345,6 @@ section {
 .zona:focus-visible .zona-texto {
   text-decoration: underline;
   text-underline-offset: 5px;
-}
-
-.zona:hover::before,
-.zona:focus-visible::before {
-  filter: brightness(1.24);
 }
 
 @media (min-width: 701px) {
@@ -410,7 +405,7 @@ section {
 
 @media (prefers-reduced-motion: no-preference) {
   .zona::before {
-    transition: filter 300ms ease, scale 500ms cubic-bezier(0.2, 0.7, 0.25, 1);
+    transition: scale 500ms cubic-bezier(0.2, 0.7, 0.25, 1);
   }
 
   .zona-texto > span > span {
@@ -433,7 +428,11 @@ section {
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: radial-gradient(ellipse at var(--origen-zona, center), #3181ff45, transparent 63%);
+  /* El velo claro sustituye a filter: brightness(); así el realce al pasar el
+     ratón es solo un cambio de opacidad que resuelve la GPU sin repintar la foto. */
+  background:
+    radial-gradient(ellipse at var(--origen-zona, center), #3181ff45, transparent 63%),
+    linear-gradient(#ffffff1c, #ffffff1c);
   opacity: 0;
 }
 

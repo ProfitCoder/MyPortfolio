@@ -78,6 +78,7 @@ const botonSaltar = ref(null)
 let escena = null
 let desmontado = false
 let observador = null
+let geometriaPanel = null
 const cancelador = new AbortController()
 
 const suavizar = (x, a, b) => {
@@ -122,33 +123,49 @@ const mezclarPuntos = (a, b, k) => a.map(([x, y], i) => [x + (b[i][0] - x) * k, 
 // Desde la ventanilla, el portfolio aparece encendido en la pantalla central
 // del coche (pegado a sus esquinas proyectadas) y la cámara hace zoom hasta
 // que el panel ocupa su sitio definitivo.
+function medirPanel() {
+  const caja = raiz.value.getBoundingClientRect()
+  const m = marco.value.getBoundingClientRect()
+  geometriaPanel = {
+    x: caja.left - m.left,
+    y: caja.top - m.top,
+    ancho: m.width,
+    alto: m.height,
+    destino: rectangulo(m.width, m.height),
+    inicio: caja.width >= caja.height ? 7.15 : 8.05,
+  }
+  return m
+}
+
 function pintarFinal({ t, esquinas }) {
   const elemento = panel.value
   if (fase.value === 'final' || !elemento) return
-  if (!esquinas) {
-    elemento.style.visibility = 'hidden'
+  if (!esquinas || !geometriaPanel) {
+    if (elemento.style.visibility !== 'hidden') elemento.style.visibility = 'hidden'
     return
   }
-  const caja = raiz.value.getBoundingClientRect()
-  const m = marco.value.getBoundingClientRect()
-  const enVista = esquinas.map(([x, y]) => [x + caja.left - m.left, y + caja.top - m.top])
-  // La cámara ya acaba alineada con el panel; esto solo absorbe el redondeo.
-  const entrada = suavizar(t, 9.9, 10)
-  const cuadro = mezclarPuntos(enVista, rectangulo(m.width, m.height), entrada)
 
-  // En PC la pantalla ya se ve limpia desde la ventanilla; en vertical el volante
-  // la tapa un momento, así que se enciende cuando la cámara ya está dentro.
-  const inicio = caja.width >= caja.height ? 7.15 : 8.05
+  const { x, y, ancho, alto, destino, inicio } = geometriaPanel
   const opacidad = suavizar(t, inicio, inicio + 0.6)
+  if (opacidad === 0 || !ancho || !alto) {
+    if (elemento.style.visibility !== 'hidden') elemento.style.visibility = 'hidden'
+    return
+  }
+
+  const enVista = esquinas.map(([px, py]) => [px + x, py + y])
+  // La cámara ya acaba alineada con el panel; esto solo absorbe el redondeo.
+  const cuadro = t < 9.9 ? enVista : mezclarPuntos(enVista, destino, suavizar(t, 9.9, 10))
   elemento.style.visibility = opacidad > 0 ? 'visible' : 'hidden'
   elemento.style.opacity = opacidad
-  elemento.style.transform = css(rectACuadrilatero(m.width, m.height, cuadro))
+  elemento.style.transform = css(rectACuadrilatero(ancho, alto, cuadro))
 }
 
 async function terminar() {
   if (fase.value === 'final') return
   fase.value = 'final'
-  escena?.irAlFinal()
+  cancelador.abort()
+  observador?.disconnect()
+  liberarEscena()
   const elemento = panel.value
   if (elemento) {
     elemento.style.visibility = ''
@@ -176,19 +193,15 @@ async function prepararEscena() {
   try {
     const { crearEscena, cargarModelo } = await cargarEscena()
     if (desmontado) return
-    const [modelo, garajeModelo] = await Promise.all([
-      cargarModelo(`${base}modelos/aventador-svj.glb`, {
-        senal: cancelador.signal,
-        alProgreso: (p) => (progreso.value = Math.round(p * 100)),
-      }),
-      cargarModelo(`${base}modelos/garaje.glb`, { senal: cancelador.signal }),
-    ])
+    const modelo = await cargarModelo(`${base}modelos/aventador-svj.glb`, {
+      senal: cancelador.signal,
+      alProgreso: (p) => (progreso.value = Math.round(p * 100)),
+    })
     if (desmontado || fase.value === 'final') return
     escena = crearEscena({
       lienzo: lienzo.value,
       modelo,
-      garajeModelo,
-      medirPanel: () => marco.value.getBoundingClientRect(),
+      medirPanel,
       alFotograma: pintarFinal,
       alTerminar: terminar,
       alFallo: usarFondoEstatico,
@@ -246,7 +259,7 @@ onBeforeUnmount(() => {
     :class="{ 'en-recorrido': fase === 'recorrido', 'con-escena': escenaLista }"
     aria-labelledby="titulo-aficion"
   >
-    <div class="fondo-estatico" aria-hidden="true" :style="{ backgroundImage: `url(${base}svj-portada-panoramica.png)` }"></div>
+    <div class="fondo-estatico" aria-hidden="true" :style="{ backgroundImage: `url(${base}svj-portada-fondo.webp)` }"></div>
     <canvas ref="lienzo" class="lienzo" aria-hidden="true"></canvas>
 
     <div ref="marco" class="marco-consola">
@@ -262,9 +275,12 @@ onBeforeUnmount(() => {
           <a class="volver" href="#"><span aria-hidden="true">←</span> Back to home</a>
           <span class="modelo">Hobbies</span>
         </header>
-        <svg class="pulso" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true">
-          <polyline points="0,24 70,24 82,8 94,34 106,24 250,24 262,4 276,38 288,24 400,24" />
-        </svg>
+        <div class="pulso" aria-hidden="true">
+          <svg viewBox="0 0 400 40" preserveAspectRatio="none">
+            <polyline class="pulso-halo" points="0,24 70,24 82,8 94,34 106,24 250,24 262,4 276,38 288,24 400,24" />
+            <polyline points="0,24 70,24 82,8 94,34 106,24 250,24 262,4 276,38 288,24 400,24" />
+          </svg>
+        </div>
 
         <div class="contenido-pantalla">
           <div class="presentacion-pantalla">
@@ -352,10 +368,10 @@ onBeforeUnmount(() => {
   height: 100%;
 }
 
+/* La imagen ya viene pequeña, difuminada y oscurecida (scripts/optimizar-imagenes.mjs):
+   al ampliarla se ve borrosa sin el coste de un filtro blur a pantalla completa. */
 .fondo-estatico {
   background: #050505 center 68% / cover no-repeat;
-  filter: blur(10px) brightness(0.32) saturate(0.85);
-  scale: 1.08;
 }
 
 .lienzo {
@@ -478,12 +494,20 @@ onBeforeUnmount(() => {
   text-transform: uppercase;
 }
 
+/* Línea de pulso estática con un destello que la recorre. El destello solo se
+   desplaza con transform, así que lo mueve la GPU sin repintar la línea. */
 .pulso {
-  display: block;
+  position: relative;
   flex: none;
   width: 100%;
   height: 26px;
-  overflow: visible;
+  overflow: hidden;
+}
+
+.pulso svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .pulso polyline {
@@ -492,19 +516,29 @@ onBeforeUnmount(() => {
   stroke-width: 2;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 4px #ff9d1f);
+}
+
+.pulso .pulso-halo {
+  stroke: #ff9d1f;
+  stroke-width: 6;
+  opacity: 0.22;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .pulso polyline {
-    stroke-dasharray: 520;
+  .pulso::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 22%;
+    background: linear-gradient(90deg, transparent, #ffd49a59, transparent);
     animation: latido 2.4s linear infinite;
+    will-change: transform;
   }
 }
 
 @keyframes latido {
-  from { stroke-dashoffset: 520; }
-  to { stroke-dashoffset: -520; }
+  from { transform: translateX(-100%); }
+  to { transform: translateX(460%); }
 }
 
 .contenido-pantalla {
