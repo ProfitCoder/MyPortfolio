@@ -11,13 +11,56 @@
   background: #06070b;
 }
 
+/* Cabecera centrada arriba, con título animado y chispas alrededor. */
 .entrada-cabecera {
   position: absolute;
-  inset: clamp(18px, 4vw, 44px) auto auto clamp(18px, 4vw, 56px);
+  inset: clamp(20px, 4.5vh, 48px) auto auto 50%;
   z-index: 2;
-  max-width: min(520px, 80vw);
+  display: grid;
+  justify-items: center;
+  width: min(680px, 92vw);
+  text-align: center;
+  transform: translateX(-50%);
   pointer-events: none;
   text-shadow: 0 2px 18px #000c;
+}
+
+.titulo-letras {
+  font-size: clamp(2.6rem, 6vw, 5rem) !important;
+  white-space: nowrap;
+}
+
+.titulo-letras span {
+  display: inline-block;
+  color: #fff;
+}
+
+.titulo-letras .punto { color: #7cf2a6; }
+
+.entrada-linea {
+  width: clamp(90px, 14vw, 170px);
+  height: 2px;
+  margin-top: 14px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #7cf2a6, #b4aaff, transparent);
+}
+
+.chispas {
+  position: absolute;
+  inset: -24px -70px -10px;
+  z-index: -1;
+}
+
+.chispas i {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: var(--tam);
+  height: var(--tam);
+  border-radius: 50%;
+  background: var(--color);
+  box-shadow: 0 0 10px 2px var(--color);
+  opacity: 0.6;
 }
 
 .entrada-cabecera a {
@@ -110,7 +153,7 @@
 
 .modo-contenido {
   position: absolute;
-  top: 50%;
+  top: 58%;
   left: calc(var(--c) * 1%);
   z-index: 1;
   display: grid;
@@ -325,6 +368,67 @@
     animation: entrar-contenido 600ms calc(200ms + var(--retardo, 0ms)) ease-out both;
   }
 
+  /* Letras que suben una a una y luego una onda de brillo cada pocos segundos. */
+  .titulo-letras span {
+    animation:
+      entrar-letra 700ms calc(250ms + var(--i) * 45ms + var(--retardo, 0ms)) cubic-bezier(0.2, 0.8, 0.2, 1) both,
+      onda-letra 5s calc(1.6s + var(--i) * 70ms + var(--retardo, 0ms)) ease-in-out infinite;
+  }
+
+  .titulo-letras .punto {
+    animation:
+      entrar-letra 700ms calc(250ms + var(--i) * 45ms + var(--retardo, 0ms)) cubic-bezier(0.2, 0.8, 0.2, 1) both,
+      latir-punto 1.6s calc(1.2s + var(--retardo, 0ms)) ease-in-out infinite alternate;
+  }
+
+  .entrada-linea {
+    animation: abrir-linea 900ms calc(700ms + var(--retardo, 0ms)) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .chispas i {
+    opacity: 0;
+    animation: flotar-chispa var(--dur) var(--retraso) ease-in-out infinite;
+  }
+
+  /* Al pasar el ratón por el título: las letras suben en ola, la letra
+     señalada salta un poco más, brilla el conjunto, la línea se alarga
+     y las chispas se abren. Se usan translate/scale/filter para no
+     pisar las animaciones de entrada. */
+  .entrada-cabecera h1 {
+    cursor: default;
+    pointer-events: auto;
+    transition: filter 400ms ease, translate 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .entrada-cabecera h1:hover {
+    filter: drop-shadow(0 0 18px #b4aaff66);
+  }
+
+  .entrada-cabecera h1:not(.titulo-letras):hover { translate: 0 -3px; }
+
+  .titulo-letras span {
+    transition:
+      translate 420ms cubic-bezier(0.3, 1.6, 0.4, 1) calc(var(--i) * 28ms),
+      scale 420ms cubic-bezier(0.3, 1.6, 0.4, 1);
+  }
+
+  .titulo-letras:hover span { translate: 0 -0.1em; }
+
+  .titulo-letras span:hover {
+    translate: 0 -0.22em;
+    scale: 1.14;
+    transition-delay: 0ms;
+  }
+
+  .entrada-linea,
+  .chispas {
+    transition: scale 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .entrada-cabecera:has(h1:hover) .entrada-linea { scale: 2.2 1; }
+  .entrada-cabecera:has(h1:hover) .chispas { scale: 1.18; }
+  .entrada-cabecera:has(h1:hover) .chispas i { animation-duration: calc(var(--dur) * 0.55); }
+
   /* Tras el arranque, el barrido descubre primero la derecha. */
   .tras-arranque { --retardo: 2.2s; }
   .tras-arranque .modo-entrada,
@@ -347,6 +451,32 @@
   to { opacity: 1; translate: 0 0; }
 }
 
+@keyframes entrar-letra {
+  from { opacity: 0; transform: translateY(0.45em) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes onda-letra {
+  0%, 12%, 100% { color: #fff; text-shadow: 0 2px 18px #000c; }
+  6% { color: #e4deff; text-shadow: 0 0 22px #b4aaffaa; }
+}
+
+@keyframes latir-punto {
+  from { text-shadow: 0 0 0 #7cf2a600; }
+  to { text-shadow: 0 0 20px #7cf2a6; }
+}
+
+@keyframes abrir-linea {
+  from { opacity: 0; transform: scaleX(0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes flotar-chispa {
+  0% { opacity: 0; transform: translate(0, 10px) scale(0.5); }
+  45% { opacity: 0.95; }
+  100% { opacity: 0; transform: translate(var(--deriva), -26px) scale(1); }
+}
+
 @keyframes dibujar-corte {
   from { opacity: 0; transform: scaleY(0); }
   to { opacity: 1; transform: none; }
@@ -364,7 +494,10 @@
 /* Móvil: las bandas se apilan y el corte cruza de derecha a izquierda,
    bajando hacia la izquierda. */
 @media (max-width: 700px) {
-  .rejilla-entrada { top: clamp(150px, 24dvh, 190px); }
+  .rejilla-entrada { top: clamp(170px, 26dvh, 210px); }
+  .entrada-cabecera { inset-block-start: 18px; }
+  .titulo-letras { font-size: clamp(2.3rem, 12vw, 3rem) !important; }
+  .chispas { inset: -16px -10px -6px; }
 
   .modo-entrada {
     --s: 4%;
