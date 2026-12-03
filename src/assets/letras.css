@@ -1,0 +1,120 @@
+/* Títulos letra a letra (TituloLetras.vue). Solo se animan transform,
+   translate, scale, opacity y sombras de texto pequeñas. */
+
+.letras {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  max-width: 100%;
+}
+
+.letras-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.letras-palabra {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.letras-letra { display: inline-block; }
+.letras .punto { color: var(--color-punto, #b4aaff); }
+
+.letras-chispas {
+  position: absolute;
+  inset: -20px -36px -10px;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.letras-chispas i {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: var(--tam);
+  height: var(--tam);
+  border-radius: 50%;
+  background: var(--color);
+  box-shadow: 0 0 10px 2px var(--color);
+  opacity: 0.6;
+}
+
+/* Qué activa el efecto del ratón: el propio título o el panel que lo contiene. */
+.titulo-hover { cursor: default; }
+
+/* El título recibe el foco al abrir el apartado (para lectores de
+   pantalla); no hace falta dibujar un recuadro alrededor. */
+.titulo-hover:focus { outline: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .letras-letra {
+    animation:
+      entrar-letra-titulo 650ms calc(var(--retardo-letras, 200ms) + var(--i) * 32ms) cubic-bezier(0.2, 0.8, 0.2, 1) both,
+      onda-letra-titulo 6s calc(var(--retardo-letras, 200ms) + 1.4s + var(--i) * 60ms) ease-in-out infinite;
+    transition:
+      translate 420ms cubic-bezier(0.3, 1.6, 0.4, 1) calc(var(--i) * 22ms),
+      scale 420ms cubic-bezier(0.3, 1.6, 0.4, 1);
+  }
+
+  .letras {
+    transition: filter 400ms ease;
+  }
+
+  .letras-chispas i {
+    opacity: 0;
+    animation: flotar-chispa-titulo var(--dur) var(--retraso) ease-in-out infinite;
+  }
+
+  .titulo-hover:hover .letras-letra,
+  .modo-entrada:is(:hover, :focus-visible) .letras-letra {
+    translate: 0 -0.1em;
+  }
+
+  .letras-letra:hover {
+    translate: 0 -0.22em !important;
+    scale: 1.14;
+    transition-delay: 0ms;
+  }
+
+  .titulo-hover:hover .letras {
+    filter: drop-shadow(0 0 16px #b4aaff66);
+  }
+
+  .modo-entrada:is(:hover, :focus-visible) .letras {
+    filter: drop-shadow(0 0 14px color-mix(in srgb, var(--acento) 45%, transparent));
+  }
+
+  .titulo-hover:hover .letras-chispas i {
+    animation-duration: calc(var(--dur) * 0.55);
+  }
+
+  /* En los paneles, las letras esperan a que entre su panel. */
+  .modo-entrada .letras-letra {
+    --retardo-letras: calc(var(--orden) * 110ms + 380ms + var(--retardo, 0ms));
+  }
+
+  .tras-arranque .modo-entrada .letras-letra {
+    --retardo-letras: calc((var(--total) - 1 - var(--orden)) * 110ms + 380ms + var(--retardo));
+  }
+}
+
+@keyframes entrar-letra-titulo {
+  from { opacity: 0; transform: translateY(0.45em) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes onda-letra-titulo {
+  0%, 12%, 100% { text-shadow: none; }
+  6% { text-shadow: 0 0 20px #b4aaffaa; }
+}
+
+@keyframes flotar-chispa-titulo {
+  0% { opacity: 0; transform: translate(0, 10px) scale(0.5); }
+  45% { opacity: 0.95; }
+  100% { opacity: 0; transform: translate(var(--deriva), -26px) scale(1); }
+}

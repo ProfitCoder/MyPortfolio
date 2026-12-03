@@ -1,115 +1,118 @@
 <script setup>
-import './assets/portfolio.css'
-import './assets/inicio.css'
-import { nextTick, onMounted, onUnmounted, ref } from 'vue'
-import SeccionAficion from './components/SeccionAficion.vue'
-import TerminalEntrada from './components/TerminalEntrada.vue'
-import FondoParticulas from './components/FondoParticulas.vue'
 
-const base = import.meta.env.BASE_URL
-const apartados = ['perfil', 'proyectos', 'aficion']
-const apartado = ref('')
-const modo = ref('')
-const iniciando = ref(false)
-const entradas = [
-  { id: 'terminal', titulo: 'Command console', texto: 'Navigate with terminal commands.', signo: '>_' },
-  { id: 'menu', titulo: 'Portfolio menu', texto: 'Browse Profile, Projects and Hobbies.', signo: '▦' },
-]
-const modulos = [
-  { id: 'perfil', titulo: 'Profile', texto: 'Experience, skills and CVs', signo: '◎' },
-  { id: 'proyectos', titulo: 'Projects', texto: 'Selected work and source code', signo: '◇' },
-  { id: 'aficion', titulo: 'Hobbies', texto: 'The world of cars', signo: '◉' },
-]
+  import './assets/portfolio.css'
+  import './assets/inicio.css'
+  import { nextTick, onMounted, onUnmounted, ref } from 'vue'
+  import CatalogoProyectos from './components/CatalogoProyectos.vue'
+  import SeccionAficion from './components/SeccionAficion.vue'
+  import TerminalEntrada from './components/TerminalEntrada.vue'
+  import FondoParticulas from './components/FondoParticulas.vue'
+  import TituloLetras from './components/TituloLetras.vue'
 
-// Arranque: líneas de registro que aparecen escalonadas antes del barrido.
-const registroArranque = [
-  'Loading profile, projects and hobbies',
-  'Mounting interface',
-  'Starting particle engine',
-  'Ready',
-]
-// Mientras dura el arranque, los paneles esperan a que pase el barrido.
-const conArranque = ref(false)
+  const base = import.meta.env.BASE_URL
+  const apartados = ['perfil', 'proyectos', 'aficion']
+  const apartado = ref('')
+  const modo = ref('')
+  const iniciando = ref(false)
+  const entradas = [
+    { id: 'terminal', titulo: 'Command console', texto: 'Navigate with terminal commands.', signo: '>_' },
+    { id: 'menu', titulo: 'Portfolio menu', texto: 'Browse Profile, Projects and Hobbies.', signo: '▦' },
+  ]
+  const modulos = [
+    { id: 'perfil', titulo: 'Profile', texto: 'Experience, skills and CVs', signo: '◎' },
+    { id: 'proyectos', titulo: 'Projects', texto: 'Selected work and source code', signo: '◇' },
+    { id: 'aficion', titulo: 'Hobbies', texto: 'The world of cars', signo: '◉' },
+  ]
 
-// Geometría de cada panel: bandas cortadas en diagonal, de arriba a la
-// derecha hacia abajo a la izquierda. Los extremos se alargan fuera de la
-// pantalla para que el primer y el último panel cubran los bordes.
-function geometriaPanel(indice, total) {
-  const inicio = (indice / total) * 100
-  const fin = ((indice + 1) / total) * 100
-  return {
-    '--a': indice === 0 ? -40 : inicio,
-    '--b': indice === total - 1 ? 140 : fin,
-    '--c': (inicio + fin) / 2,
-    '--orden': indice,
-    '--total': total,
+  // Arranque: líneas de registro que aparecen escalonadas antes del barrido.
+  const registroArranque = [
+    'Loading profile, projects and hobbies',
+    'Mounting interface',
+    'Starting particle engine',
+    'Ready',
+  ]
+  // Mientras dura el arranque, los paneles esperan a que pase el barrido.
+  const conArranque = ref(false)
+
+  // Geometría de cada panel: bandas cortadas en diagonal, de arriba a la
+  // derecha hacia abajo a la izquierda. Los extremos se alargan fuera de la
+  // pantalla para que el primer y el último panel cubran los bordes.
+  function geometriaPanel(indice, total) {
+    const inicio = (indice / total) * 100
+    const fin = ((indice + 1) / total) * 100
+    return {
+      '--a': indice === 0 ? -40 : inicio,
+      '--b': indice === total - 1 ? 140 : fin,
+      '--c': (inicio + fin) / 2,
+      '--orden': indice,
+      '--total': total,
+    }
   }
-}
 
-// Chispas que flotan alrededor del título (solo transform y opacity).
-const COLORES_CHISPA = ['#b4aaff', '#7cf2a6', '#ffb547', '#92cdff']
-const chispas = Array.from({ length: 24 }, (_, id) => ({
-  id,
-  estilo: {
-    '--x': `${4 + ((id * 37) % 92)}%`,
-    '--y': `${10 + ((id * 53) % 80)}%`,
-    '--color': COLORES_CHISPA[id % COLORES_CHISPA.length],
-    '--tam': `${3 + (id % 3)}px`,
-    '--dur': `${3.2 + ((id * 7) % 10) / 4}s`,
-    '--retraso': `${-((id * 0.61) % 4)}s`,
-    '--deriva': `${(id % 2 ? 1 : -1) * (6 + (id % 5) * 3)}px`,
-  },
-}))
+  // Chispas que flotan alrededor del título (solo transform y opacity).
+  const COLORES_CHISPA = ['#b4aaff', '#7cf2a6', '#ffb547', '#92cdff']
+  const chispas = Array.from({ length: 24 }, (_, id) => ({
+    id,
+    estilo: {
+      '--x': `${4 + ((id * 37) % 92)}%`,
+      '--y': `${10 + ((id * 53) % 80)}%`,
+      '--color': COLORES_CHISPA[id % COLORES_CHISPA.length],
+      '--tam': `${3 + (id % 3)}px`,
+      '--dur': `${3.2 + ((id * 7) % 10) / 4}s`,
+      '--retraso': `${-((id * 0.61) % 4)}s`,
+      '--deriva': `${(id % 2 ? 1 : -1) * (6 + (id % 5) * 3)}px`,
+    },
+  }))
 
-function cortes(total) {
-  return Array.from({ length: total - 1 }, (_, i) => ((i + 1) / total) * 100)
-}
+  function cortes(total) {
+    return Array.from({ length: total - 1 }, (_, i) => ((i + 1) / total) * 100)
+  }
 
-function saltarArranque() {
-  conArranque.value = false
-  terminarArranque()
-}
+  function saltarArranque() {
+    conArranque.value = false
+    terminarArranque()
+  }
 
-async function terminarArranque() {
-  iniciando.value = false
-  await nextTick()
-  document.querySelector('.modo-entrada')?.focus({ preventScroll: true })
-}
-function abrirDesdeTerminal(destino) {
-  window.location.hash = destino
-}
+  async function terminarArranque() {
+    iniciando.value = false
+    await nextTick()
+    document.querySelector('.modo-entrada')?.focus({ preventScroll: true })
+  }
+  function abrirDesdeTerminal(destino) {
+    window.location.hash = destino
+  }
 
-function sincronizarApartado() {
-  const destino = window.location.hash.slice(1)
-  apartado.value = apartados.includes(destino) ? destino : ''
-  modo.value = ['menu', 'terminal'].includes(destino) ? destino : ''
-  if (apartado.value || modo.value) iniciando.value = false
-  conArranque.value = false
-}
+  function sincronizarApartado() {
+    const destino = window.location.hash.slice(1)
+    apartado.value = apartados.includes(destino) ? destino : ''
+    modo.value = ['menu', 'terminal'].includes(destino) ? destino : ''
+    if (apartado.value || modo.value) iniciando.value = false
+    conArranque.value = false
+  }
 
-function enfocarVista(elemento) {
-  window.scrollTo({ top: 0, behavior: 'instant' })
-  elemento.querySelector('[tabindex="-1"]')?.focus({ preventScroll: true })
-}
+  function enfocarVista(elemento) {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    elemento.querySelector('[tabindex="-1"]')?.focus({ preventScroll: true })
+  }
 
-const navegacion = performance.getEntriesByType('navigation')[0]
-if (navegacion?.type === 'reload' && apartados.includes(window.location.hash.slice(1))) {
-  const { pathname, search } = window.location
-  window.history.replaceState(window.history.state, '', pathname + search)
-}
+  const navegacion = performance.getEntriesByType('navigation')[0]
+  if (navegacion?.type === 'reload' && apartados.includes(window.location.hash.slice(1))) {
+    const { pathname, search } = window.location
+    window.history.replaceState(window.history.state, '', pathname + search)
+  }
 
-sincronizarApartado()
-iniciando.value = !apartado.value && !modo.value && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-conArranque.value = iniciando.value
+  sincronizarApartado()
+  iniciando.value = !apartado.value && !modo.value && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  conArranque.value = iniciando.value
 
 
-onMounted(() => {
-  window.addEventListener('hashchange', sincronizarApartado)
-})
+  onMounted(() => {
+    window.addEventListener('hashchange', sincronizarApartado)
+  })
 
-onUnmounted(() => {
-  window.removeEventListener('hashchange', sincronizarApartado)
-})
+  onUnmounted(() => {
+    window.removeEventListener('hashchange', sincronizarApartado)
+  })
 </script>
 
 <template>
@@ -132,7 +135,7 @@ onUnmounted(() => {
         <section v-if="apartado === 'perfil'" id="perfil" class="perfil perfil-completo" aria-labelledby="titulo-perfil">
           <div class="presentacion perfil-identidad">
             <p class="etiqueta">Web application development · Granada</p>
-            <h2 tabindex="-1" id="titulo-perfil">Pablo Manuel Fernández Velázquez<span>.</span></h2>
+            <h2 tabindex="-1" id="titulo-perfil" class="titulo-hover"><TituloLetras texto="Pablo Manuel Fernández Velázquez" punto chispas /></h2>
             <p class="descripcion">I'm studying Web Application Development in a bilingual programme. I'm interested in computing, economics and building web applications. I like planning my work carefully, learning new tools and collaborating with other people.</p>
             <div class="acciones">
               <a class="boton boton-principal" href="https://github.com/ProfitCoder">GitHub <span aria-hidden="true">↗</span></a>
@@ -184,23 +187,15 @@ onUnmounted(() => {
               <li>Teamwork, communication, organisation and time management, responsibility, punctuality and initiative.</li>
             </ul>
           </article>
+          <section aria-labelledby="perfil-proyectos" style="grid-column: 1 / -1">
+            <h3 id="perfil-proyectos">Selected projects</h3>
+            <CatalogoProyectos />
+          </section>
         </section>
 
         <section v-if="apartado === 'proyectos'" id="proyectos" class="seccion" aria-labelledby="titulo-proyectos">
-          <h2 tabindex="-1" id="titulo-proyectos">Projects</h2>
-          <article class="panel proyecto">
-            <div class="proyecto-imagen" aria-hidden="true"></div>
-            <div class="proyecto-detalle">
-              <ul class="tecnologias" aria-label="Project technologies">
-                <li>Vue 3</li>
-                <li>CSS</li>
-                <li>Vite</li>
-              </ul>
-              <h3>My Portfolio</h3>
-              <p class="descripcion">Personal portfolio with a terminal-style entry and a mobile-friendly interface.</p>
-              <a class="enlace" href="https://github.com/ProfitCoder/MyPortfolio">View repository <span aria-hidden="true">↗</span></a>
-            </div>
-          </article>
+          <h2 tabindex="-1" id="titulo-proyectos" class="titulo-hover"><TituloLetras texto="Projects" punto chispas /></h2>
+          <CatalogoProyectos />
         </section>
 
         <SeccionAficion v-if="apartado === 'aficion'" />
@@ -231,7 +226,7 @@ onUnmounted(() => {
             <span class="modo-contenido">
               <span class="modo-indice" aria-hidden="true">0{{ indice + 1 }}</span>
               <span class="modo-signo" aria-hidden="true">{{ tarjeta.signo }}</span>
-              <strong>{{ tarjeta.titulo }}</strong>
+              <strong><TituloLetras :texto="tarjeta.titulo" /></strong>
               <span class="modo-texto">{{ tarjeta.texto }}</span>
               <span class="modo-flecha" aria-hidden="true">Enter <span>→</span></span>
             </span>
