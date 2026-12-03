@@ -1,5 +1,6 @@
 <script setup>
 import { nextTick, shallowRef } from 'vue'
+import TituloLetras from './TituloLetras.vue'
 
 // Apartado de Hobbies: presentación, canales de YouTube y vídeos destacados.
 // Los vídeos solo cargan el reproductor de YouTube al pulsar su miniatura.
@@ -53,7 +54,7 @@ async function reproducir(elemento, evento) {
 
 <template>
   <section id="aficion" class="seccion aficion" aria-labelledby="titulo-aficion">
-    <h2 tabindex="-1" id="titulo-aficion">The world of cars<span>.</span></h2>
+    <h2 tabindex="-1" id="titulo-aficion" class="titulo-hover"><TituloLetras texto="The world of cars" punto chispas /></h2>
     <p class="descripcion aficion-intro">I love cars for their design, their engineering and the sound of their engines. The Lamborghini Aventador SVJ is one of my favourites for its silhouette, its rear wing and its V12. On my YouTube channels I post car videos, from track experiences to supercar spotting.</p>
 
     <section aria-labelledby="youtube-canales">
@@ -105,10 +106,6 @@ async function reproducir(elemento, evento) {
 </template>
 
 <style scoped>
-.seccion > h2 span {
-  color: #b4aaff;
-}
-
 .aficion-intro {
   max-width: 70ch;
   margin-bottom: clamp(24px, 4vw, 40px);
